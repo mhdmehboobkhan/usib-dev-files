@@ -1,0 +1,227 @@
+﻿@model DefendantInformationModel
+@using Nop.Web.Models.Cases
+@{
+    var countryId = Model.CountryId;
+}
+<input asp-for="Id" type="hidden" />
+<input asp-for="CaseDetailId" type="hidden" />
+<input asp-for="CaseStepId" type="hidden" />
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="FirstName" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="FirstName" asp-required="true" />
+        <span asp-validation-for="FirstName"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="LastName" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="LastName" asp-required="true" />
+        <span asp-validation-for="LastName"></span>
+    </div>
+</div>
+<div class="form-group row date-of-birth">
+    <div class="col-md-3">
+        <nop-label asp-for="DateOfBirthDay" />
+    </div>
+    <div class="col-md-9">
+        @*<nop-editor asp-for="DateOfBirth" />
+            <span asp-validation-for="DateOfBirth"></span>*@
+        <nop-date-picker asp-day-name="@Html.NameFor(x => x.DateOfBirthDay)"
+                         asp-month-name="@Html.NameFor(x => x.DateOfBirthMonth)"
+                         asp-year-name="@Html.NameFor(x => x.DateOfBirthYear)"
+                         asp-begin-year="@(DateTime.Now.AddYears(-110))"
+                         asp-end-year="@(DateTime.UtcNow)"
+                         asp-selected-day="@Model.DateOfBirthDay"
+                         asp-selected-month="@Model.DateOfBirthMonth"
+                         asp-selected-year="@Model.DateOfBirthYear"
+                         asp-wrap-tags="true" />
+        <span asp-validation-for="DateOfBirthDay"></span>
+        <span asp-validation-for="DateOfBirthMonth"></span>
+        <span asp-validation-for="DateOfBirthYear"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="BirthCountryId" />
+    </div>
+    <div class="col-md-9">
+        <div class="input-group input-group-required">
+            <select class="form-control dropdownlists" asp-for="BirthCountryId" asp-items="Model.AvailableCountriesOfBirth" required="true"></select>
+            <div class="input-group-btn"><span class="required">*</span></div>
+        </div>
+        <span asp-validation-for="BirthCountryId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="DetnetionCenter" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="DetnetionCenter" />
+        <span asp-validation-for="DetnetionCenter"></span>
+    </div>
+</div>
+<h3>Defendant Current Address</h3>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="StreetAddress" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="StreetAddress" asp-required="true" />
+        <span asp-validation-for="StreetAddress"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="CountryId" />
+    </div>
+    <div class="col-md-9">
+        <div class="input-group input-group-required">
+            <select class="form-control dropdownlists" asp-for="CountryId" asp-items="Model.AvailableCountries" required="true"></select>
+            <div class="input-group-btn"><span class="required">*</span></div>
+        </div>
+        <span asp-validation-for="CountryId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="StateProvinceId" />
+    </div>
+    <div class="col-md-9">
+        <div class="input-group input-group-required">
+            <select class="form-control dropdownlists" asp-for="StateProvinceId" asp-items="Model.AvailableStates" required="true"></select>
+            <div class="input-group-btn"><span class="required">*</span></div>
+        </div>
+        <span id="states-loading-progress" style="display: none;" class="please-wait">@T("Common.Wait...")</span>
+        <span asp-validation-for="StateProvinceId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="City" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="City" />
+        <span asp-validation-for="City"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="ZipPostalCode" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="ZipPostalCode" />
+        <span asp-validation-for="ZipPostalCode"></span>
+    </div>
+</div>
+<h3>Defendant Contact Info</h3>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="Email" />
+    </div>
+    <div class="col-md-9">
+        @*@if (Model.CustomerId > 0)
+        {
+            <span for="Email">@Model.Email</span>
+            <input asp-for="Email" type="hidden" />
+        }
+        else
+        {*@
+        <nop-editor asp-for="Email" />
+        @*  } 
+        <nop-required /> *@
+        <span asp-validation-for="Email"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="Phone" />
+    </div>
+    <div class="col-md-9">
+        <nop-editor asp-for="Phone" asp-required="true" />
+        <span asp-validation-for="Phone"></span>
+    </div>
+</div>
+<div class="phone-list">
+    @foreach (var otherPhone in Model.OtherPhoneNumbers)
+    {
+        <div class="form-group row">
+            <div class="col-md-3">
+                <label for=""></label>
+            </div>
+            <div class="col-md-9 phone-input input-group">
+                <input type="hidden" name="OtherPhoneId" class="form-control" autocomplete="off" value="@otherPhone.Id" />
+                <input type="text" name="OtherPhone" class="form-control" autocomplete="off" value="@otherPhone.Phone" />
+                <span class="input-group-btn">
+                    <button class="button-1 btn-remove-phone" type="button"><img src="~/Themes/immigration/Content/images/delete-icon.png" alt="Alternate Text" /></button>
+                </span>
+            </div>
+        </div>
+    }
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <label for=""></label>
+    </div>
+    <div class="col-md-9">
+        <button type="button" class="button-1 btn-sm btn-add-phone"><img src="~/Themes/immigration/Content/images/add-icon.png" alt="Alternate Text" /></button>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $(document.body).on('click', '.btn-remove-phone', function () {
+            $(this).closest('.phone-input').remove();
+        });
+
+        $('.btn-add-phone').click(function () {
+            console.log('1')
+            $('.phone-list').append('' +
+                '<div class="form-group row">' +
+                '<div class= "col-md-3">' +
+                '<label for=""></label>' +
+                '</div>' +
+                '<div class="col-md-9 phone-input input-group">' +
+                '<input type="text" name="OtherPhone" autocomplete="off" class="form-control" placeholder="" />' +
+                '<span class="input-group-btn">' +
+                '<button class="button-1 btn-remove-phone" type="button"><img src="/Themes/immigration/Content/images/delete-icon.png" alt="Alternate Text" /></button>' +
+                '</span>' +
+                '</div>' +
+                '</div>'
+            );
+        });
+
+        $("#@Html.IdFor(model => model.CountryId)").on('change', function () {
+                var selectedItem = $(this).val();
+                var ddlStates = $("#@Html.IdFor(model => model.StateProvinceId)");
+                var statesProgress = $("#states-loading-progress");
+                statesProgress.show();
+                $.ajax({
+                    cache: false,
+                    type: "GET",
+                    url: "@(Url.RouteUrl("GetStatesByCountryId"))",
+                    data: { "countryId": selectedItem, "addSelectStateItem": "true" },
+                    success: function (data) {
+                        ddlStates.html('');
+                        $.each(data, function (id, option) {
+                            ddlStates.append($('<option></option>').val(option.id).html(option.name));
+                        });
+                        statesProgress.hide();
+                    },
+                    error: function (xhr, ajaxOptions, thrownError) {
+                        alert('Failed to retrieve states.');
+                        statesProgress.hide();
+                    }
+                });
+        });
+
+        if(@(countryId) == 0)
+            $('#@Html.IdFor(model => model.CountryId)').val('1').trigger('change');
+    });
+</script>

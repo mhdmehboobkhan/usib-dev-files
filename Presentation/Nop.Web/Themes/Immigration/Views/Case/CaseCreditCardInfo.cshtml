@@ -1,0 +1,200 @@
+﻿@model CaseDetailBailBondModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@inject CaseSettings caseSettings
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    if (ViewBag.ShowAddLaterButton == null)
+    {
+        ViewBag.ShowAddLaterButton = false;
+    }
+
+    var title = T("CaseDetail.CaseDetails.CreditCardInfo.Payment").Text;
+    if (Model.AuthorizeTransactionId > 0)
+    {
+        title = T("CaseDetail.CaseDetails.CreditCardInfo.ReAuthorize").Text;
+    }
+
+    //title
+    NopHtml.AddTitleParts(title);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+    {
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<form asp-route="CaseCreditCardInfo" asp-route-caseDetailId="@Model.CaseDetailId" method="post" id="CaseCreditCardInfo">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @title
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                @if (Model.ExistingCaseStepId < (int)CaseStep.CollateralInfo)
+                {
+                    <a href="@Url.Action("CaseBailBondInfo", "Case", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToBailBondInfo")</a>
+                }
+                else
+                {
+                    <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
+                }
+            </small>
+        </h1>
+    </div>
+    @await Component.InvokeAsync("Widget", new { widgetZone = PublicWidgetZones.CaseDetailHeader, additionalData = Model })
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        @{
+                            if (caseSettings.TransactionPercentAgeOfFee > 0)
+                            {
+                                <p>@Html.Raw(string.Format(T("CaseDetail.CaseDetails.CreditCardInfo.TransactionFeeDetail").Value, caseSettings.TransactionPercentAgeOfFee))</p>
+                            }
+                        }
+                        <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                        <input asp-for="CaseDetailId" type="hidden" />
+                        <input asp-for="BailAmount" type="hidden" />
+                        <input asp-for="CaseStepId" type="hidden" />
+                        <input asp-for="AuthorizeTransactionId" type="hidden" />
+                        <input asp-for="CardDetailId" type="hidden" />
+                        <div class="row">
+                            <div class="col-md-8">
+                                @if (!Model.ContactPerson && ViewBag.ShowAddLaterButton)
+                                {
+                                    var value = T("CaseDetail.CaseDetails.CasePayment.PendingPayment")?.Value;
+                                    if (!string.IsNullOrEmpty(value))
+                                    {
+                                        <p>@(string.Format(value, Model.PendingAuthorizeAmount))</p>
+                                    }
+                                    <div class="form-group row">
+                                        <div class="col-md-2 offset-md-2">
+                                            <br />
+                                            <button type="button" onclick="window.location = '@Url.RouteUrl("CaseCreditCardInfo", new { caseDetailId = Model.CaseDetailId })'"
+                                                    class="btn bg-blue">
+                                                <i class="fas fa-check"></i>
+                                                @T("CaseDetail.CaseDetails.CasePayment.WantToPayPayment")
+                                            </button>
+                                        </div>
+
+                                        <div class="col-md-3">
+                                            <br />
+                                            <button type="button" onclick="window.location = '@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })'"
+                                                    class="btn bg-blue">
+                                                <i class="fas fa-check"></i>
+                                                @T("Common.AddLaterPayment")
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="AuthorizeAmount" asp-display-hint="false" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <nop-editor asp-for="AuthorizeAmount" asp-render-form-control-class="true" asp-required="true" />
+                                            <span asp-validation-for="AuthorizeAmount"></span>
+                                        </div>
+                                    </div>
+                                    @if (Model.PaymentViewComponentName != null)
+                                    {
+                                        @await Component.InvokeAsync(Model.PaymentViewComponentName, new { authorizeTransactionId = Model.AuthorizeTransactionId, 
+                                            caseDetailId = Model.CaseDetailId, cardDetailId = Model.CardDetailId })
+                                    }
+                                    @if (Model.AuthorizeTransactionId > 0 && !string.IsNullOrWhiteSpace(Model.AuthorizeAmountDetail))
+                                    {
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                                <nop-label asp-for="AuthorizedTransactionTax" />
+                                            </div>
+                                            <div class="col-md-9">
+                                                <div class="form-text-row">@Model.AuthorizedTransactionTax</div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                                <nop-label asp-for="AuthorizeAmountDetail" />
+                                            </div>
+                                            <div class="col-md-9">
+                                                <div class="form-text-row">@Model.AuthorizeAmountDetail</div>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <div class="form-group row">
+                                        <div class="col-md-9 offset-md-3">
+                                            <br />
+                                            @if (Model.AuthorizeTransactionId > 0)
+                                            {
+                                                <button type="submit" id="btn-submit" name="save" class="btn bg-blue">
+                                                    <i class="fas fa-credit-card"></i>
+                                                    @T("Common.ReAuthorize")
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" id="btn-submit" name="save" class="btn bg-blue">
+                                                    <i class="fas fa-credit-card"></i>
+                                                    @T("Common.Authorize")
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (Model.CaseDetailId > 0)
+                                {
+                                    <br />
+                                    <div class="card card-default">
+                                        <div class="card-header">
+                                            @T("Admin.Cases.transactions.previous")
+                                        </div>
+                                        <div class="card-body">
+                                            @await Html.PartialAsync("_ManageAuthorizations", Model.CaseNumber)
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-4">
+                                @{
+                                    @await Component.InvokeAsync("CaseDetailSummaryPerStep", new { caseDetailId = Model.CaseDetailId, caseStep = (int)CaseStep.BailBondInfo })
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        $('#btn-submit').on('click', function (e) {
+            e.preventDefault();
+            var cardNumber = $('#StoredCardId option:selected').html();
+            cardNumber = cardNumber.substring(cardNumber.length - 8);
+
+            var val = $('#StoredCardId option:selected').val();
+            if (val == '@(Guid.Empty.ToString())' || val == undefined || val == null) {
+                cardNumber = '****' + $('#CardNumber').val().substring($('#CardNumber').val().length - 4);
+            }
+
+            confirm('Are you sure you want to Authorize $' + $('#AuthorizeAmount').val()+' on Card ' + cardNumber+'? Note: You may only have one Authorize Amount per credit card', okResult, cancelResult);
+        });
+    });
+
+    function okResult(form) {
+        $('#CaseCreditCardInfo').submit();
+    }
+
+    function cancelResult() {
+        console.log('Pressed Cancel');
+    }
+
+</script>

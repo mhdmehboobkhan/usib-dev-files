@@ -1,0 +1,160 @@
+﻿@model CaseDetailFeeModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@inject CaseSettings caseSettings
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.CaseFee").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+    {
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<form asp-route="CaseDetailFeeManage" asp-route-caseDetailId="@Model.CaseDetailId" method="post" enctype="multipart/form-data">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("CaseDetail.CaseDetails.CaseFee")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-route="CaseDetailEdit" asp-route-caseDetailId="@Model.CaseDetailId">@T("CaseDetail.CaseDetails.BackToDetail")</a>
+                @* <a href="@Url.RouteUrl("CaseDetailFeeOptions", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToCaseFee")</a> *@
+            </small>
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        @{
+                            @if (Model.CaseFeePayTypeId == (int)CaseFeePayType.PayOnline && caseSettings.TransactionPercentAgeOfFee > 0)
+                            {
+                                <p>@Html.Raw(string.Format(T("CaseDetail.CaseDetails.CreditCardInfo.TransactionFeeDetail").Value, caseSettings.TransactionPercentAgeOfFee))</p>
+                            }
+                        }
+                        <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                        <input asp-for="CaseDetailId" type="hidden" />
+                        <input asp-for="CaseFeePayTypeId" type="hidden" />
+                        <input asp-for="CaseDetailDownloadId" type="hidden" />
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="FeeAmount" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <nop-editor asp-for="FeeAmount" asp-render-form-control-class="true" asp-required="true" />
+                                        <span asp-validation-for="FeeAmount"></span>
+                                    </div>
+                                </div>
+                                @if (Model.CaseFeePayTypeId == (int)CaseFeePayType.PayOnline)
+                                {
+                                    @*<div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseFeePayTypeId" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <nop-select asp-for="CaseFeePayTypeId" asp-items="Model.AvailableCaseFeePayTypes" />
+                                            <span asp-validation-for="CaseFeePayTypeId"></span>
+                                        </div>
+                                    </div>*@
+                                    <div id="payonlinepayment" class="table-layout">
+                                        @if (Model.PaymentViewComponentName != null)
+                                        {
+                                            @await Component.InvokeAsync(Model.PaymentViewComponentName, new { byPassTransactionCheck = true })
+                                        }
+                                    </div>
+                                     <div class="form-group row">
+                                        <div class="col-md-8 offset-md-4">
+                                            <br />
+                                            <button id="SaveNext" type="submit" name="save" class="btn bg-blue">
+                                                <i class="fas fa-money-check-dollar"></i>
+                                                @T("Common.Pay")
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="form-group row" id="proofofdocument">
+                                        <div class="col-md-3">
+                                            <div class="label-wrapper">
+                                                <label class="col-form-label" for="AddCaseDetailDocumentModel_File">@T("CaseDetail.CaseFee.ProofDocument")</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-9">
+                                            <input id="CaseDetailFeeModel_File" class="form-control" type="file" name="CaseDetailFeeModel.File" />
+                                        </div>
+                                    </div>
+                                    @if (Model.CaseDetailDownloadId > 0)
+                                    {
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                            </div>
+                                            <div class="col-md-9">
+                                                <a href="@Url.Action("DownloadCaseDetailDocumentFile", new { id = Model.CaseDetailDownloadId })">@Model.DisplayName</a>
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="form-group row">
+                                        <div class="col-md-8 offset-md-3">
+                                            <br />
+                                            <button id="SaveNext" type="submit" name="save" class="btn bg-blue">
+                                                <i class="fas fa-file-circle-check"></i>
+                                                @T("Common.Save")
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                @*<h3>@T("CaseDetail.CaseDetails.CaseFee")</h3>*@
+                                @* @if (!string.IsNullOrWhiteSpace(Model.CaseFeePayType))
+                                {
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseFeePayTypeId" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.CaseFeePayType</div>
+                                        </div>
+                                    </div>
+                                } *@
+                                
+                                @await Html.PartialAsync("_CaseDetailFee.Info", Model)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        @*$('#@Html.IdFor(x => x.CaseFeePayTypeId)').on('change', function (e) {
+            var current = $(this);
+            toggleFeeType(current);
+        });
+
+        toggleFeeType($('#@Html.IdFor(x => x.CaseFeePayTypeId)'));
+        function toggleFeeType(current) {
+            if (current.val() == 1) {
+                $('#proofofdocument').hide();
+                $('#payonlinepayment').show();
+            }
+            else if (current.val() == 2) {
+                $('#payonlinepayment').hide();
+                $('#proofofdocument').show();
+            }
+        }*@
+
+    });
+
+</script>

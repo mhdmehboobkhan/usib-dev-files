@@ -1,0 +1,80 @@
+@model CaseDetailModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+@using Nop.Core.Domain.Common
+@inject AdminAreaSettings adminAreaSettings
+
+<div class="card-body">
+    @* <div class="form-group row">
+        <div class="col-md-3">
+            <nop-label asp-for="CaseDetailFee.FeeStatus" />
+        </div>
+        <div class="col-md-9">
+            <div class="form-text-row">@Model.CaseDetailFee.FeeStatus</div>
+        </div>
+    </div> *@
+
+    @if (!Model.ContactPerson && Model.BailBondInfo.BailAmount > 0 && Model.CaseDetailFee.HasPendingRemainingFee)
+    {
+        <div class="form-group row">
+            <div class="col-md-3">
+                <div class="label-wrapper"><label class="col-form-label" for="managefee">@T("CaseDetail.Fields.FeeAction.Pay")</label></div>
+            </div>
+            <div class="col-md-8">
+                <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.Id, caseFeePayTypeId = (int)CaseFeePayType.PayOnline })" class="btn bg-blue">
+                    <i class="fas fa-money-check-dollar"></i>
+                    @T("CaseDetail.CaseDetails.CaseFee.Payonline")
+                </a>
+                <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.Id, caseFeePayTypeId = (int)CaseFeePayType.UploadProof })" class="btn bg-blue">
+                    <i class="fas fa-file-circle-check"></i>
+                    @T("CaseDetail.CaseDetails.CaseFee.UploodProof")
+                </a>
+                @* <button type="button" name="managefee" onclick="window.location.href = '/case/casedetailfeeoptions/@Model.Id'" class="btn bg-blue">
+                    <i class="fas fa-money-check-dollar"></i>
+                    @T("CaseDetail.Fields.FeeAction.Button")
+                </button> *@
+            </div>
+        </div>
+    }
+
+    @if (Model.CaseDetailFee.FeeList != null && Model.CaseDetailFee.FeeList.Any())
+    {
+        <div class="form-group row">
+            <div class="col-md-12">
+                @await Html.PartialAsync("_CaseDetailFee.Info", Model.CaseDetailFee)
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (Model.CaseDetailFee.CaseFeePayTypeId > 0)
+        {
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="CaseDetailFee.CaseFeePayTypeId" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">@Model.CaseDetailFee.CaseFeePayType</div>
+                </div>
+            </div>
+        }
+
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="CaseDetailFee.ServiceFee" />
+            </div>
+            <div class="col-md-9">
+                <div class="form-text-row">@Model.CaseDetailFee.ServiceFee</div>
+            </div>
+        </div>
+
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="CaseDetailFee.FillingFee" />
+            </div>
+            <div class="col-md-9">
+                <div class="form-text-row">@Model.CaseDetailFee.FillingFee</div>
+            </div>
+        </div>
+    }
+</div>

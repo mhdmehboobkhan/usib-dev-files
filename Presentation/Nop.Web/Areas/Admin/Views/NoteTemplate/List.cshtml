@@ -1,0 +1,235 @@
+@model NoteTemplateSearchModel
+
+@{
+    //page title
+    ViewBag.PageTitle = T("Admin.NoteTemplates.Manage").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("NoteTemplates");
+}
+<form asp-controller="Case" asp-action="NoteTemplates" id="notetemplates-form">
+    <nop-antiforgery-token />
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.NoteTemplates.Manage")
+        </h1>
+    </div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="NoteName" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <nop-editor asp-for="NoteName" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-8 offset-md-4">
+                                        <button type="button" id="search-notetemplates" class="btn btn-primary btn-search">
+                                            <i class="fa fa-search"></i>
+                                            @T("Admin.Common.Search")
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="notetemplates-grid"></div>
+                        <script>
+                            $(document).ready(function() {
+                                $("#notetemplates-grid").kendoGrid({
+                                    dataSource: {
+                                        type: "json",
+                                        transport: {
+                                            read: {
+                                                url: "@Html.Raw(Url.Action("List", "NoteTemplate"))",
+                                                type: "POST",
+                                                dataType: "json",
+                                                data: function() {
+                                                    var data = {
+                                                        Note: $('#@Html.IdFor(model => model.NoteName)').val(),
+                                                    };
+                                                    addAntiForgeryToken(data);
+                                                    return data;
+                                                }
+                                            },
+                                            destroy: {
+                                                url: "@Html.Raw(Url.Action("Delete", "NoteTemplate"))",
+                                                type: "POST",
+                                                dataType: "json",
+                                                data: addAntiForgeryToken
+                                            }
+                                        },
+                                        schema: {
+                                            data: "Data",
+                                            total: "Total",
+                                            errors: "Errors",
+                                            model: {
+                                                id: "Id",
+                                                fields: {
+                                                    UpdatedBy: { editable: false, type: "string" },
+                                                    UpdatedOnUtc: { editable: false, type: "date" },
+                                                    CreatedOnUtc: { editable: false, type: "date" },
+                                                    Note: { editable: true, type: "string" },
+                                                    Name: { editable: true, type: "string" },
+                                                    Id: { editable: false, type: "number" },
+                                                }
+                                            }
+                                        },
+                                        requestEnd: function(e) {
+                                            if (e.type == "create" || e.type == "update") {
+                                                this.read();
+                                            }
+                                        },
+                                        error: function(e) {
+                                            display_kendoui_grid_error(e);
+                                            // Cancel the changes
+                                            this.cancelChanges();
+                                        },
+                                        pageSize: @(Model.PageSize),
+                                        serverPaging: true,
+                                        serverFiltering: true,
+                                        serverSorting: true
+                                    },
+                                    dataBound: function () {
+                                        var grid = this;
+
+                                        // find the table generated by Kendo
+                                        var table = grid.wrapper.find("table[role='grid']");
+
+                                        // avoid double-wrapping on paging / refresh
+                                        if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                            table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                        }
+                                    },
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [@(Model.AvailablePageSizes)],
+                                        @await Html.PartialAsync("_GridPagerMessages")
+                                    },
+                                    //toolbar: [{ name: "create", text: "@T("Admin.Common.AddNewTemplate")" }],
+                                    editable: {
+                                        confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                        mode: "inline"
+                                    },
+                                    scrollable: false,
+                                    columns: [
+                                        {
+                                            field: "Name",
+                                            width: 150,
+                                            title: "@T("Admin.NoteTemplate.Fields.Name")",
+                                        }, {
+                                            field: "Note",
+                                            title: "@T("Admin.NoteTemplate.Fields.Note")",
+                                        }, {
+                                            field: "CreatedOnUtc",
+                                            title: "@T("Admin.NoteTemplate.Fields.CreatedOnUtc")",
+                                            width: 150,
+                                            type: "date",
+                                            format: "{0:g}"
+                                        }, {
+                                            field: "UpdatedOnUtc",
+                                            title: "@T("Admin.NoteTemplate.Fields.UpdatedOnUtc")",
+                                            width: 150,
+                                            type: "date",
+                                            format: "{0:g}"
+                                        }, {
+                                            field: "UpdatedBy",
+                                            title: "@T("Admin.NoteTemplate.Fields.UpdatedBy")",
+                                            width: 150
+                                        }, {
+                                            field: "Id",
+                                            template: "<button onclick=\"javascript:OpenWindow('@Url.Content("~/Admin/NoteTemplate/EditPopup/")#=Id#?btnId=btnRefreshNoteTemplates&formId=notetemplates-form', 800, 600, true); return false;\" class='btn btn-default'><i class='fa fa-pencil'></i>@T("Admin.Common.Edit")</button>"
+                                                + '<a class="btn btn-default" href="javascript:void(0)" onclick="deletenotetemplate(#=Id#)"><i class="fa fa-trash"></i>@T("Admin.Common.Delete")</a>',
+                                            @*command: [
+                                                {
+                                                    name: "edit",
+                                                    text: {
+                                                        edit: "@T("Admin.Common.Edit")",
+                                                        update: "@T("Admin.Common.Update")",
+                                                        cancel: "@T("Admin.Common.Cancel")"
+                                                    }
+                                                },
+                                                {
+                                                    name: "destroy",
+                                                    text: "@T("Admin.Common.Delete")"
+                                                }
+                                            ],*@
+                                            width: 200
+                                        }
+                                    ]
+                                });
+                            });
+                        </script>
+                        <script>
+                            $(document).ready(function() {
+                                $('#search-notetemplates').click(function() {
+                                    var grid = $('#notetemplates-grid').data('kendoGrid');
+                                    grid.dataSource.page(1);
+                                    return false;
+                                });
+                            });
+
+                            function deletenotetemplate(id) {
+                                var postData = {
+                                    id: id
+                                };
+                                addAntiForgeryToken(postData);
+                                $.ajax({
+                                    cache: false,
+                                    type: "POST",
+                                    url: "@(Url.Action("Delete", "NoteTemplate"))" ,
+                                    data: postData,
+                                    complete: function (data) {
+                                        //reload grid
+                                        var grid = $('#notetemplates-grid').data('kendoGrid');
+                                        grid.dataSource.page(1);
+                                    },
+                                    error: function (xhr, ajaxOptions, thrownError) {
+                                        alert(thrownError);
+                                    }
+                                });
+                                return false;
+                            };
+
+
+                            $("".concat("#@Html.IdFor(model => model.NoteName),",
+                                "#@Html.IdFor(model => model.NoteName)")).keydown(function(event) {
+                                if (event.keyCode === 13) {
+                                    $("#search-notetemplates").click();
+                                    return false;
+                                }
+                            });
+                        </script>
+                    </div>
+                    <div class="card-footer">
+                        <button type="button" id="btnAddNewNoteTemplate" onclick="javascript:OpenWindow('@(Url.Action("CreatePopup", "NoteTemplate",
+                        new { btnId = "btnRefreshNoteTemplates", formId = "notetemplates-form"}))', 800, 600, true); return false;" class="btn btn-primary">
+                            <i class="fas fa-square-plus"></i>
+                            @T("Admin.NoteTemplate.AddNew")
+                        </button>
+                        <input type="button" id="btnRefreshNoteTemplates" style="display: none" />
+                        <script>
+                            $(document).ready(function () {
+                                $('#btnRefreshNoteTemplates').click(function () {
+                                    $("#notetemplates-grid").data('kendoGrid').dataSource.read();
+                                    //return false to don't reload a page
+                                    return false;
+                                });
+                            });
+                        </script>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

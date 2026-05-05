@@ -1,0 +1,53 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+
+@{
+    var customer = await workContext.GetCurrentCustomerAsync();
+
+    const string hideInfoBlockAttributeName = "CaseDetail.HideInfoBlock";
+    var hideInfoBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideInfoBlockAttributeName);
+
+    const string hidePaymentsBlockAttributeName = "CaseDetail.HidePaymentsBlock";
+    var hidePaymentsBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hidePaymentsBlockAttributeName, defaultValue: true);
+
+    const string hidePaymentProofBlockAttributeName = "CaseDetail.HidePaymentProofBlock";
+    var hidePaymentProofBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hidePaymentProofBlockAttributeName, defaultValue: true);
+
+    const string hideAdditionalContactsBlockAttributeName = "CaseDetail.HideAdditionalContactsBlock";
+    var hideAdditionalContactsBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideAdditionalContactsBlockAttributeName, defaultValue: true);
+
+    const string hideDocumentsBlockAttributeName = "CaseDetail.HideDocumentsBlock";
+    var hideDocumentsBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideDocumentsBlockAttributeName, defaultValue: true);
+
+    const string hideNoteBlockAttributeName = "CaseDetail.HideNoteBlock";
+    var hideNoteBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideNoteBlockAttributeName, defaultValue: true);
+}
+
+<input asp-for="Id" type="hidden" />
+<nop-cards id="case-detail-cards">
+    <nop-card asp-name="case-detail" asp-icon="fas fa-info" asp-title="@T("Admin.Cases.Info")" asp-hide-block-attribute-name="@hideInfoBlockAttributeName" asp-hide="@hideInfoBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CaseDetail.Info", Model)
+    </nop-card>
+    <nop-card asp-name="case-payments" asp-icon="fas fa-credit-card" asp-title="@T("Admin.Cases.Payments")" asp-hide-block-attribute-name="@hidePaymentsBlockAttributeName" asp-hide="@hidePaymentsBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CreateOrUpdate.ManageAuthorizations", Model)
+    </nop-card>
+    <nop-card asp-name="case-paymentproof" asp-icon="fas fa-file-invoice" asp-title="@T("Admin.Cases.PaymentProof")" asp-hide-block-attribute-name="@hidePaymentProofBlockAttributeName" asp-hide="@hidePaymentProofBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CreateOrUpdate.PaymentProofs", Model)
+    </nop-card>
+    <nop-card asp-name="case-additionalcontacts" asp-icon="fas fa-users" asp-title="@T("Admin.Cases.AdditionalContact")" asp-hide-block-attribute-name="@hideAdditionalContactsBlockAttributeName" asp-hide="@hideAdditionalContactsBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CreateOrUpdate.AdditionalContacts", Model)
+    </nop-card>
+    <nop-card asp-name="case-documents" asp-icon="fas fa-file-circle-check" asp-title="@T("Admin.Cases.Documents")" asp-hide-block-attribute-name="@hideDocumentsBlockAttributeName" asp-hide="@hideDocumentsBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CreateOrUpdate.Documents", Model)
+    </nop-card>
+    <nop-card asp-name="case-notes" asp-icon="fas fa-sticky-note" asp-title="@T("Admin.Cases.Note")" asp-hide-block-attribute-name="@hideNoteBlockAttributeName" asp-hide="@hideNoteBlock" asp-advanced="false">
+        @await Html.PartialAsync("_CaseDetail.Notes", Model)
+    </nop-card>
+</nop-cards>
+<script>
+    $(document).ready(function() {
+        $('#float-right').html('');
+        $('#float-right').append('<a class="btn btn-success" href="@Url.Action("Impersonate", "Customer", new { id = Model.CustomerId })"> <i class="fas fa-eye"></i> @T("Admin.Customers.Customers.Impersonate.Button") </a>');
+        $('#float-right').append('<a class="btn btn-primary" href="@Url.Action("Edit", "Case", new { id = Model.Id })"> <i class="fas fa-pencil"></i> @T("Admin.Common.Edit") </a>');
+    });
+</script>

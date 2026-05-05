@@ -1,0 +1,22 @@
+﻿@{
+    Layout = "";
+}
+@model Nop.Plugin.Payments.AuthorizeNet.Models.WidgetModel
+
+<div class="col-lg-4 col-xs-6">
+    <div class="small-box bg-blue">
+        <div class="inner">
+            <p>Billing Information</p>
+            <h3>Status @Model.CardStatus</h3>
+            <p>@Model.CardNumber</p>
+            <p>@Model.CardType</p>
+        </div>
+        <div class="icon">
+            <i class="fa fa-credit-card"></i>
+        </div>
+        <a href="@Url.RouteUrl("Plugin.Payments.AuthorizeNet.CustomerCreditCardDetailList")" class="small-box-footer">
+            @T("Common.Manage")
+            <i class="fa fa-arrow-circle-right"></i>
+        </a>
+    </div>
+</div>

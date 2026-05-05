@@ -1,0 +1,94 @@
+@model CaseDetailFeeModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@using Nop.Core.Domain.Common
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="FillingFee" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.FillingFee</div>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="ServiceFee" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.ServiceFee</div>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="TotalFee" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.TotalFee</div>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="RemainingServiceFee" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.RemainingServiceFee</div>
+    </div>
+</div>
+@if (Model.FeeStatusId > 0)
+{
+    <div class="form-group row">
+        <div class="col-md-3">
+            <nop-label asp-for="FeeStatus" />
+        </div>
+        <div class="col-md-9">
+            <div class="form-text-row">@Model.FeeStatus</div>
+        </div>
+    </div>
+}
+<table class="table table-bordered table-striped case-fee" style="margin-top:15px">
+    <thead class="thead-light">
+        <tr>
+            <th>@T("CaseDetail.Fields.Document")</th>
+            <th>@T("CaseDetail.Fields.Amount")</th>
+            <th>@T("CaseDetail.Fields.PayType")</th>
+            <th>@T("CaseDetail.Fields.Status")</th>
+            <th>@T("Admin.Common.Edit")</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Model.FeeList)
+        {
+            <tr>
+                <td>
+                    @if (row.CaseDetailDownloadId > 0 && !string.IsNullOrEmpty(row.DisplayName))
+                    {
+                        <a href="@Url.Action("DownloadCaseDetailDocumentFile", new { id = row.CaseDetailDownloadId })">
+                            <i class="fas fa-file"></i> @row.DisplayName
+                        </a>
+                    }
+                    else
+                    {
+                        <span>-</span>
+                    }
+                </td>
+                <td>@row.Amount</td>
+                <td>@(string.IsNullOrEmpty(row.PayType) ? "-" : row.PayType)</td>
+                <td>
+                    <span class="grid-report-item @row.FeeStatusColor">@row.Status</span>
+                </td>
+                <td>
+                    @if (row.Id > 0)
+                    {
+                        <a class="btn btn-default" href="@Url.Action("CaseFeeEdit", new { id = row.Id })">
+                            <i class="fas fa-pencil"></i> @T("Admin.Common.Edit")
+                        </a>
+                    }
+                    else
+                    {
+                        <span>-</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

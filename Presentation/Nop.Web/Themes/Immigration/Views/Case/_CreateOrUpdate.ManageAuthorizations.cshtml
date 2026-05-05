@@ -1,0 +1,19 @@
+@model CaseDetailModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Common
+@inject AdminAreaSettings adminAreaSettings
+
+<div class="card card-default">
+    <div class="card-body">
+        @await Html.PartialAsync("_ManageAuthorizations", Model.CaseNumber)
+    </div>
+    @if (Model.CanAddAuthorizePayment)
+    {
+        <div class="card-footer">
+            <a href="@Url.Action("CaseCreditCardInfo", "Case", new { caseDetailId = Model.Id })" class="btn bg-blue">
+                <i class="fas fa-money-check-dollar"></i>
+                @T("CaseDetail.CaseDetails.CasePayment.AddNew")
+            </a>
+        </div>
+    }
+</div>

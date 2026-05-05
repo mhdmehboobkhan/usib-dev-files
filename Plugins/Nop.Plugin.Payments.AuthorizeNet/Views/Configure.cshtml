@@ -1,0 +1,195 @@
+﻿@using Nop.Core.Domain.Common;
+@inject AdminAreaSettings adminAreaSettings;
+@model Nop.Plugin.Payments.AuthorizeNet.Models.ConfigurationModel
+
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = T("Plugins.Payments.AuthorizeNet.Configuration").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("AuthorizeNetMerchantAccounts");
+}
+
+<form asp-controller="PaymentAuthorizeNet" asp-action="Configure" method="post" id="authorize-net-form">
+    <nop-antiforgery-token />
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Plugins.Payments.AuthorizeNet.Configuration")
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn btn-primary">
+                <i class="far fa-floppy-disk"></i>
+                @T("Admin.Common.Save")
+            </button>
+        </div>
+    </div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        <p>@T("Plugins.Payments.AuthorizeNet.Instructions")</p>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-override-store-checkbox asp-for="ExpireDateOfMonth_OverrideForStore" asp-input="ExpireDateOfMonth" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                                <nop-label asp-for="ExpireDateOfMonth" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="ExpireDateOfMonth" />
+                                <span asp-validation-for="ExpireDateOfMonth"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-override-store-checkbox asp-for="FirstWarningEmailHours_OverrideForStore" asp-input="FirstWarningEmailHours" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                                <nop-label asp-for="FirstWarningEmailHours" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="FirstWarningEmailHours" />
+                                <span asp-validation-for="FirstWarningEmailHours"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-override-store-checkbox asp-for="SecondWarningEmailHours_OverrideForStore" asp-input="SecondWarningEmailHours" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                                <nop-label asp-for="SecondWarningEmailHours" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="SecondWarningEmailHours" />
+                                <span asp-validation-for="SecondWarningEmailHours"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-override-store-checkbox asp-for="ThirdWarningEmailHours_OverrideForStore" asp-input="ThirdWarningEmailHours" asp-store-scope="@Model.ActiveStoreScopeConfiguration" />
+                                <nop-label asp-for="ThirdWarningEmailHours" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="ThirdWarningEmailHours" />
+                                <span asp-validation-for="ThirdWarningEmailHours"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="configuration-grid"></div>
+                        <script>
+                        $(document).ready(function() {
+                            $("#configuration-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("ConfigureList", "PaymentAuthorizeNet"))",
+                                            type: "POST",
+                                            dataType: "json",
+                                            data: addAntiForgeryToken
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors"
+                                    },
+                                    error: function(e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize: @(adminAreaSettings.DefaultGridPageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                dataBound: function () {
+                                    var grid = this;
+
+                                    // find the table generated by Kendo
+                                    var table = grid.wrapper.find("table[role='grid']");
+
+                                    // avoid double-wrapping on paging / refresh
+                                    if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                        table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                    }
+                                },
+                                pageable: {
+                                    refresh: true,
+                                    pageSizes: [@(adminAreaSettings.GridPageSizes)],
+                                    @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                                },
+                                editable: {
+                                    confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                    mode: "inline"
+                                },
+                                scrollable: false,
+                                columns: [
+                                {
+                                    field: "FriendlyName",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.FriendlyName")"
+                                }, {
+                                    field: "TransactionKey",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.TransactionKey")"
+                                }, {
+                                    field: "LoginId",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.LoginId")"
+                                },{
+                                    field: "UseSandbox",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.UseSandbox")",
+                                    template: '# if(UseSandbox) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                }, {
+                                    field: "Active",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.Active")",
+                                    template: '# if(Active) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                }, {
+                                    field: "DisplayOrder",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.DisplayOrder")",
+                                },{
+                                    field: "CreatedOnUtc",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.Fields.CreatedOnUtc")",
+                                    type: "date",
+                                    format: "{0:g}"
+                                },{
+                                    field: "Id",
+                                    title: "@T("Admin.Common.Edit")",
+                                    width: 100,
+                                    headerAttributes: { style: "text-align:center" },
+                                    attributes: { style: "text-align:center" },
+                                        template: '<button onclick=\"javascript:OpenWindow(\'@Url.Action("EditAuthorizeNetPopup", "PaymentAuthorizeNet")?Id=#=Id#&btnId=btnRefresh&formId=authorize-net-form\', 800, 800, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>'
+                                }
+                                ]
+                            });
+                        });
+                        </script>
+                    </div>
+                    <div class="card-footer">
+                        <button type="button" id="btnAddNewRecord" class="btn btn-primary"
+                                onclick="javascript:OpenWindow('@(Url.Action("AddAuthorizeNetPopup", "PaymentAuthorizeNet", new {btnId = "btnRefresh", formId = "authorize-net-form"}))', 800, 800, true);return false;">
+                            <i class="fas fa-square-plus"></i>
+                            @T("Plugins.Payments.AuthorizeNet.AddRecord")
+                        </button>
+                        <input type="button" id="btnRefresh" class="btn btn-default" style="display: none" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            $('#btnRefresh').click(function () {
+                //search
+                var grid = $('#configuration-grid').data('kendoGrid');
+                grid.dataSource.page(1); //new search. Set page size to 1
+                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                return false;
+            });
+        });
+    </script>
+</form>

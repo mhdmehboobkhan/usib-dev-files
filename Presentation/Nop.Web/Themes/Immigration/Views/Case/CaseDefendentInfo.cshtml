@@ -1,0 +1,59 @@
+﻿@model DefendantInformationModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.DefendentInfo.AddNew").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<form asp-route="CaseDefendentInfo" asp-route-caseDetailId="@Model.CaseDetailId" method="post">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("CaseDetail.CaseDetails.DefendentInfo.AddNew")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a href="@Url.Action("CaseDetailAdd", "Case", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToCaseDetailAdd")</a>
+            </small>
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                @{
+                                    @await Html.PartialAsync("_CreateOrUpdateDefendentInfo", Model)
+                                }
+                                <div class="form-group row">
+                                    <div class="col-md-3 offset-md-4">
+                                        <br />
+                                        <button type="submit" name="save" class="btn bg-blue">
+                                            <i class="far fa-floppy-disk"></i>
+                                            @T("Common.SaveNext")
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                @{
+                                    @await Component.InvokeAsync("CaseDetailSummaryPerStep", new { caseDetailId = Model.CaseDetailId, caseStep = (int)CaseStep.CaseNumber })
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

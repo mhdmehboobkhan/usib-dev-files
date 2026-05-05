@@ -1,0 +1,171 @@
+﻿@model CaseTemplateModel
+@{
+    ViewData["nop.RichEditor.Variables"] = Model.AllowedTokens;
+}
+<div asp-validation-summary="All"></div>
+<input asp-for="Id" type="hidden" />
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default">
+                <div class="card-body">
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="Name" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="Name" />
+                            <span asp-validation-for="Name"></span>
+                        </div>
+                    </div>
+                    
+                    @(await Html.LocalizedEditorAsync<CaseTemplateModel, CaseTemplateLocalizedModel>("casetemplate-localized",
+                    @<div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="@Model.Locales[item].Body" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="@Model.Locales[item].Body" asp-template="RichEditor" />
+                                <span asp-validation-for="@Model.Locales[item].Body"></span>
+                            </div>
+                        </div>
+                        <input type="hidden" asp-for="@Model.Locales[item].LanguageId" />
+                    </div>
+                    ,
+                    @<div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="Body" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="Body" asp-template="RichEditor" />
+                                <span asp-validation-for="Body"></span>
+                            </div>
+                        </div>
+                    </div>))
+                    @*<div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="CountryId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="CountryId" asp-items="Model.AvailableCountries" />
+                            <span asp-validation-for="CountryId"></span>
+                        </div>
+                    </div>*@
+                    <div class="form-group row">
+                        @Html.HiddenFor(x => x.CountryId)
+                        <div class="col-md-3">
+                            <nop-label asp-for="StateId" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-select asp-for="StateId" asp-items="Model.AvailableStates" />
+                            <span asp-validation-for="StateId"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="SelectedDocumentTypeIds" />
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <nop-select asp-for="SelectedDocumentTypeIds" asp-items="Model.AvailableDocumentTypes" asp-multiple="true" />
+                                    <script>
+                                        $(function() {
+                                            var $documentTypes = $('#@Html.IdFor(model => model.SelectedDocumentTypeIds)').select2({
+                                                closeOnSelect: false,
+                                                @if (!Model.AvailableDocumentTypes.Any())
+                                                {
+                                                    <text>
+                                                    disabled: true,
+                                                    placeholder: 'No document type available',
+                                                    </text>
+                                                }
+                                            });
+                                        });
+                                    </script>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="IsRequiresSignature" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="IsRequiresSignature" />
+                            <span asp-validation-for="IsRequiresSignature"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-md-3">
+                            <nop-label asp-for="IsActive" />
+                        </div>
+                        <div class="col-md-9">
+                            <nop-editor asp-for="IsActive" />
+                            <span asp-validation-for="IsActive"></span>
+                        </div>
+                    </div>
+                    <div class="form-group row" style="display:none">
+                        <div class="col-md-3">
+                            <nop-label asp-for="SelectedStoreIds" />
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <nop-select asp-for="SelectedStoreIds" asp-items="Model.AvailableStores" asp-multiple="true" />
+                                    <script>
+                                        $(function() {
+                                            var storesIdsInput = $('#@Html.IdFor(model => model.SelectedStoreIds)').select2({
+                                                closeOnSelect: false,
+                                                @if (!Model.AvailableStores.Any())
+                                                {
+                                                    <text>
+                                                    disabled: true,
+                                                    placeholder: 'No stores available',
+                                                    </text>
+                                                }
+                                            });
+                                        });
+                                    </script>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+       
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $("#@Html.IdFor(model => model.CountryId)").change(function() {
+            var selectedItem = $(this).val();
+            var ddlStates = $("#@Html.IdFor(model => model.StateId)");
+
+            var postData = {
+                countryId: selectedItem,
+                addSelectStateItem: "true"
+            };
+
+            $.ajax({
+                cache: false,
+                type: "GET",
+                url: "@(Url.Action("GetStatesByCountryId", "Country"))",
+                data: postData,
+                success: function(data) {
+                    ddlStates.html('');
+                    $.each(data, function(id, option) {
+                        ddlStates.append($('<option></option>').val(option.id).html(option.name));
+                    });
+                },
+                error: function(xhr, ajaxOptions, thrownError) {
+                    alert('Failed to retrieve states.');
+                }
+            });
+        });
+    });
+</script>

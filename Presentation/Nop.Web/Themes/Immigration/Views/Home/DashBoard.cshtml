@@ -1,0 +1,61 @@
+﻿@model DashboardModel
+@using Nop.Web.Models.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("Account.DashBoard").Text);
+    //page class
+    NopHtml.AppendPageCssClassParts("html-account-page");
+    NopHtml.AppendPageCssClassParts("html-dashboard-page");
+}
+
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.DashBoard })
+}
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Account.DashBoard")
+    </h1>
+</div>
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-md-12">
+                        @await Component.InvokeAsync("CustomerCommonStatistics")
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        @if (Model.CustomerHaveCases)
+                        {
+                            @await Html.PartialAsync("_CaseDetails")
+                            @await Html.PartialAsync("_ManageAuthorizations")
+                        }
+                        else
+                        {
+                            <div class="card card-primary card-outline">
+                                <div class="card-header with-border clearfix">
+                                    <div class="card-title">
+                                        <i class="fas fa-suitcase"></i>
+                                        @T("Admin.Dashboard.CaseDetails")
+                                    </div>
+                                </div>
+                                <div class="card-body text-center">
+                                    <button class="btn bg-danger" type="button" onclick="window.location = '@Url.Action("CaseDetailAdd", "Case")'">
+                                        <i class="fa fa-envelope"></i>
+                                        @T("DashBoard.CaseDetail.AddNew")
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

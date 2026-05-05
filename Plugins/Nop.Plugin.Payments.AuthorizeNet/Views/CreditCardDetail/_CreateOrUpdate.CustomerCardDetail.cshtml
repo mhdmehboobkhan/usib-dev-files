@@ -1,0 +1,94 @@
+﻿@model Nop.Plugin.Payments.AuthorizeNet.Models.CustomerCardDetailModel
+@using Nop.Web.Framework.Extensions
+
+<input asp-for="Id" type="hidden" />
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="CardholderName" />
+            </div>
+            <div class="col-md-9">
+                <nop-editor asp-for="CardholderName" asp-required="true" />
+                <span asp-validation-for="CardholderName"></span>
+            </div>
+        </div>
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="CardNumber" />
+            </div>
+            <div class="col-md-9">
+                <nop-editor asp-for="CardNumber" asp-required="true" />
+                <span asp-validation-for="CardNumber"></span>
+            </div>
+        </div>
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="ExpireMonth" />
+            </div>
+            <div class="col-md-9">
+                <div class="input-group input-group-required">
+                    <select asp-for="ExpireMonth" asp-items="Model.ExpireMonths" class="form-control"></select>
+                    /
+                    <select asp-for="ExpireYear" asp-items="Model.ExpireYears" class="form-control"></select>
+                    <div class="input-group-btn"><nop-required /></div>
+                </div>
+                <span asp-validation-for="ExpireMonth"></span>
+                <span asp-validation-for="ExpireYear"></span>
+            </div>
+        </div>
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="CardCode" />
+            </div>
+            <div class="col-md-3">
+                <div class="input-group input-group-required">
+                    @Html.TextBoxFor(model => model.CardCode, new { @class = "form-control", style = "Width: 60px;", autocomplete = "off", maxlength = 4 })
+                    <div class="input-group-btn"><nop-required /></div>
+                </div>
+                <span asp-validation-for="CardCode"></span>
+            </div>
+        </div>
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="AvailableAddressId" />
+            </div>
+            <div class="col-md-9">
+                <div class="input-group input-group-required">
+                    <select asp-for="AvailableAddressId" asp-items="Model.AvailableAddress" onchange="BillingNewAddress(this.value)" class="form-control"></select>
+                    <div class="input-group-btn"><nop-required /></div>
+                </div>
+                <span asp-validation-for="AvailableAddressId"></span>
+            </div>
+        </div>
+        <div id="billing-new-address-form">
+            @{
+                var dataDictAddress = new ViewDataDictionary(ViewData);
+                dataDictAddress.TemplateInfo.HtmlFieldPrefix = "BillingNewAddressAuthorizeNet";
+                @await Html.PartialAsync("~/Plugins/Payments.AuthorizeNet/Views/_CreateOrUpdateBillingAddress.cshtml", Model.BillingNewAddress, dataDictAddress)
+            }
+        </div>
+    </div>
+</div>
+
+
+<script>
+    BillingNewAddress($('#AvailableAddressId').val());
+    function BillingNewAddress(val) {
+        console.log(val);
+        if (val == '@(Guid.Empty.ToString())' || val == undefined || val == null) {
+            $('#billing-new-address-form').show();
+        }
+        else {
+            $('#billing-new-address-form').hide();
+        }
+    }
+    @*$(document).ready(function (e) {
+        if ('@Model.Result' != '') {
+            if('@Model.Successfull' == 'True')
+                displayBarNotification('@Model.Result', 'success', 3500);
+            else
+                displayBarNotification('@Model.Result', 'error');
+        }
+    })*@
+</script>

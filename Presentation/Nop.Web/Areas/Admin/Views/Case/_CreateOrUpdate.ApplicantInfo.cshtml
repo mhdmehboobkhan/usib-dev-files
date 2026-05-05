@@ -1,0 +1,74 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+
+<div class="cards-group">
+    <div class="card card-default">
+        <div class="card-body">
+            <div class="col-md-5">
+                <table class="table table-striped table-bordered">
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.Email")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row"><a asp-controller="Customer" asp-action="Edit" asp-route-id="@Model.ApplicantInfo.CustomerId">@Model.ApplicantInfo.Email</a></div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.FirstName")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">@Model.ApplicantInfo.FirstName</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.LastName")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">@Model.ApplicantInfo.LastName</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.Phone")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">@Model.ApplicantInfo.Phone</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.StreetAddress")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">@Model.ApplicantInfo.StreetAddress</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Fields.Country")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">@Model.ApplicantInfo.Country</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-text-row"><b>@T("Admin.Customers.Customers.Impersonate")</b></div>
+                        </td>
+                        <td>
+                            <div class="form-text-row">
+                                <a asp-action="Impersonate" asp-controller="Customer" asp-route-id="@Model.CustomerId" class="btn btn-primary">
+                                    <i class="fa fa-eye"></i>
+                                    @T("Admin.Customers.Customers.Impersonate.Button")
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

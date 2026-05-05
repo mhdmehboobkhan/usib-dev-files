@@ -1,0 +1,137 @@
+﻿@{
+    Layout = "";
+    var emptyGuid = Guid.Empty.ToString();
+}
+@model Nop.Plugin.Payments.AuthorizeNet.Models.PaymentInfoModel
+
+@if (Model.AvailableMerchantAccounts.Any())
+{
+    <div class="form-group row">
+        <div class="col-md-3">
+            <nop-label asp-for="AvailableMerchantAccountId" />
+        </div>
+        <div class="col-md-9">
+            <select asp-for="AvailableMerchantAccountId" asp-items="Model.AvailableMerchantAccounts" class="form-control dropdownlists"></select>
+        </div>
+    </div>
+}
+
+@if (!Model.IsGuest && Model.StoredCards.Any())
+{
+    <div class="form-group row">
+        <div class="col-md-3">
+            <nop-label asp-for="StoredCardId" />
+        </div>
+        <div class="col-md-9">
+            <select asp-for="StoredCardId" asp-items="Model.StoredCards" class="form-control dropdownlists"></select>
+            @if (!Model.AvailableMerchantAccounts.Any() && Model.StoredCards.Count() > 1)
+            {
+                <small>
+                    @Html.Raw(string.Format(T("CaseDetail.CaseDetails.CasePayment.StoredCardInfo").Value,
+                        Url.RouteUrl("Plugin.Payments.AuthorizeNet.CustomerCreditCardDetailList")))
+                </small>
+            }
+        </div>
+    </div>
+}
+
+<div class="form-group row addcreditcarddetail">
+    <div class="col-md-3">
+        <nop-label asp-for="CardholderName" />
+    </div>
+    <div class="col-md-9">
+        @Html.TextBoxFor(model => model.CardholderName, new { @class = "form-control", autocomplete = "off" })
+        @Html.ValidationMessageFor(model => model.CardholderName)
+    </div>
+</div>
+<div class="form-group row addcreditcarddetail">
+    <div class="col-md-3">
+        <nop-label asp-for="CardNumber" />
+    </div>
+    <div class="col-md-9">
+        @Html.TextBoxFor(model => model.CardNumber, new { @class = "form-control", autocomplete = "off", maxlength = 22 })
+        @Html.ValidationMessageFor(model => model.CardNumber)
+    </div>
+</div>
+<div class="form-group row addcreditcarddetail">
+    <div class="col-md-3">
+        <nop-label asp-for="ExpireMonth" />
+    </div>
+    <div class="col-md-9">
+        <div class="input-group input-group-required maxwidth">
+            @Html.DropDownListFor(model => model.ExpireMonth, Model.ExpireMonths, new { @class = "form-control", style = "Width: 60px;" })
+            /
+            @Html.DropDownListFor(model => model.ExpireYear, Model.ExpireYears, new { @class = "form-control", style = "Width: 100px;" })
+        </div>
+    </div>
+</div>
+<div class="form-group row addcreditcarddetail">
+    <div class="col-md-3">
+        <nop-label asp-for="CardCode" />
+    </div>
+    <div class="col-md-9">
+        @Html.TextBoxFor(model => model.CardCode, new { @class = "form-control", style = "Width: 60px;", autocomplete = "off", maxlength = 4 })
+        @Html.ValidationMessageFor(model => model.CardCode)
+    </div>
+</div>
+
+@if (!Model.IsGuest && Model.AvailableAddress.Any())
+{
+    <div class="form-group row addcreditcarddetail billing-address-dropdown">
+        <div class="col-md-3">
+            <nop-label asp-for="AvailableAddressId" />
+        </div>
+        <div class="col-md-9">
+            <select asp-for="AvailableAddressId" asp-items="Model.AvailableAddress" class="form-control dropdownlists"></select>
+        </div>
+    </div>
+}
+
+<div id="billing-new-address-form" style="display:none;">
+    @{
+        var dataDictAddress = new ViewDataDictionary(ViewData);
+        dataDictAddress.TemplateInfo.HtmlFieldPrefix = "BillingNewAddressAuthorizeNet";
+        @await Html.PartialAsync("~/Plugins/Payments.AuthorizeNet/Views/_CreateOrUpdateBillingAddress.cshtml", Model.BillingNewAddress, dataDictAddress)
+    }
+</div>
+
+<script>
+    $(document).ready(function () {
+        toggleCardSection();
+        toggleBillingAddress();
+
+        $('#StoredCardId').change(function () {
+            toggleCardSection();
+        });
+
+        $('#AvailableAddressId').change(function () {
+            toggleBillingAddress();
+        });
+    });
+
+    function toggleCardSection() {
+        var cardId = $('#StoredCardId').val();
+        var emptyGuid = '@(emptyGuid)';
+
+        if (cardId == emptyGuid || !cardId) {
+            $('.addcreditcarddetail').show();
+        }
+        else {
+            $('.addcreditcarddetail').hide();
+            $('#billing-new-address-form').hide();
+        }
+    }
+
+    function toggleBillingAddress() {
+        var addressId = $('#AvailableAddressId').val();
+        var emptyGuid = '@(emptyGuid)';
+
+        if (addressId == emptyGuid || !addressId) {
+            $('#billing-new-address-form').show();
+        }
+        else {
+            $('#billing-new-address-form').hide();
+        }
+    }
+</script>
+

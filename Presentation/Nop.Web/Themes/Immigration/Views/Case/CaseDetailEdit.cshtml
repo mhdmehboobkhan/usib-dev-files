@@ -1,0 +1,274 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.Edit").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<form asp-route="CaseDetailEdit" asp-route-caseDetailId="@Model.Id" method="post">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("CaseDetail.CaseDetails.Edit")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-route="CaseDetails">@T("CaseDetail.CaseDetails.BackToList")</a>
+            </small>
+        </h1>
+        <div class="float-right">
+            @if (!Model.ContactPerson)
+            {
+                @* <a href="@Url.RouteUrl(NopRouteNames.General.CUSTOMER_CASEDETAILDOCUMENTS, new { caseDetailId = Model.Id })" class="btn bg-success">
+                    <i class="fas fa-file-lines"></i>
+                    @T("CaseDetail.Documents")
+                </a> *@
+                <button type="submit" name="save" class="btn bg-blue">
+                    <i class="far fa-floppy-disk"></i>
+                    @T("Common.Save")
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div asp-validation-summary="ModelOnly" class="message-error"></div>
+            <nop-tabs id="case-edit">
+                <nop-tab asp-name="tab-info" asp-title="@T("Cases.Info")" asp-default="true">
+                    <div class="card card-default card-search">
+                        <div class="card-body">
+                            <input asp-for="Id" type="hidden" />
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseNumberDetail" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            @if (Model.ContactPerson)
+                                            {
+                                                <div class="form-text-row">@Model.CaseNumberDetail</div>
+                                            }
+                                            else
+                                            {
+                                                <nop-editor asp-for="CaseNumberDetail" asp-required="true" />
+                                            }
+                                            <span asp-validation-for="CaseNumberDetail"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="BailBondInfo.SelectedCollateralTypeIds" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            @if (Model.ContactPerson)
+                                            {
+                                                <div class="form-text-row">@Model.CollateralTypeStr</div>
+                                            }
+                                            else
+                                            {
+                                                <nop-select asp-for="BailBondInfo.SelectedCollateralTypeIds" asp-items="Model.BailBondInfo.AvailableCollateralTypes" asp-multiple="true" asp-required="true" />
+                                            }
+                                            <script>
+                                                $(function() {
+                                                    var collateralTypeSelect = $('#@Html.IdFor(model => model.BailBondInfo.SelectedCollateralTypeIds)').select2();
+                                                    collateralTypeSelect.on('change', function () {
+                                                        toggleMortgageDetail();
+                                                    });
+
+                                                    toggleMortgageDetail();
+                                                    function toggleMortgageDetail(){
+                                                        var selectedValues = collateralTypeSelect.val();
+                                                        if (selectedValues && selectedValues.includes("@((int)CollateralType.Mortgage)")) {
+                                                            $('#mortgagedetail').show();
+                                                        } else {
+                                                            $('#mortgagedetail').hide();
+                                                        }
+                                                    }
+                                                });
+                                            </script>
+                                            <span asp-validation-for="CaseNumberDetail"></span>
+                                        </div>
+                                    </div>
+                                    @{
+                                        if (Model.ContactPerson)
+                                        {
+                                            @await Html.PartialAsync("_CreateOrUpdateDefendentInfo.View", Model.DefendantInfo)
+                                        }
+                                        else
+                                        {
+                                            var dataDictAddress = new ViewDataDictionary(ViewData);
+                                            dataDictAddress.TemplateInfo.HtmlFieldPrefix = "DefendantInfo";
+                                            @await Html.PartialAsync("_CreateOrUpdateDefendentInfo", Model.DefendantInfo, dataDictAddress)
+                                        }
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <div id="mortgagedetail">
+                                        @await Html.PartialAsync("_CreateOrUpdate.MortgageDetail", Model)
+                                    </div>
+                                    <h3>@T("CaseDetail.CaseDetails.CaseStatus")</h3>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="Active" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@(Model.Active ? "Active" : "Pending")</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="UpdatedOnUtc" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@(Model.UpdatedOnUtc)</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="DocumentsGenerated" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@(Model.DocumentsGenerated ? "Yes" : "No")</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CollateralStatus" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@(Model.CollateralStatus)</div>
+                                        </div>
+                                    </div>
+                                    <h3>@T("CaseDetail.CaseDetails.BailBondInfo")</h3>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="BailBondInfo.CollateralTypeStr" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@(Model.BailBondInfo.CollateralTypeStr)</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="BailBondInfo.BailAmount" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <input asp-for="BailBondInfo.BailAmount" type="hidden" />
+                                            <div class="form-text-row">@Model.BailBondInfo.BailAmountTotal</div>
+                                        </div>
+                                    </div>
+                                    @if (Model.BailBondInfo.SelectedCollateralTypeIds.Contains((int)CollateralType.CreditCard))
+                                    {
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                                <nop-label asp-for="AuthorizedPaymentWithoutTax" />
+                                            </div>
+                                            <div class="col-md-9">
+                                                <div class="form-text-row">@Model.AuthorizedPaymentWithoutTax</div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                                <nop-label asp-for="AuthorizedTransactionTax" />
+                                            </div>
+                                            <div class="col-md-9">
+                                                <div class="form-text-row">@Model.AuthorizedTransactionTax</div>
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="AuthorizedPayment" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.AuthorizedPayment</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseDetailFee.TotalFee" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.CaseDetailFee.TotalFee</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseDetailFee.TotalFeePaid" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.CaseDetailFee.TotalFeePaid</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </nop-tab>
+                @if (!Model.CaseDetailFee.HideCaseDetailFeeSection)
+                {
+                    <nop-tab asp-name="tab-casefee" asp-title="@T("Cases.CaseFee")">
+                        <div class="card card-default card-search">
+                            @await Html.PartialAsync("_CreateOrUpdate.CaseFee", Model)
+                        </div>
+                    </nop-tab>
+                }
+                <nop-tab asp-name="tab-manageauthorization" asp-title="@T("Cases.ManageAuthorization")">
+                    <div class="card card-default">
+                        <div class="card-body">
+                            @await Html.PartialAsync("_CreateOrUpdate.ManageAuthorizations", Model)
+                        </div>
+                    </div>
+                </nop-tab>
+                <nop-tab asp-name="tab-paymentproof" asp-title="@T("Cases.PaymentProof")">
+                    <div class="card card-default">
+                        <div class="card-body">
+                            @await Html.PartialAsync("_CreateOrUpdate.PaymentProofs", Model)
+                        </div>
+                    </div>
+                </nop-tab>
+                <nop-tab asp-name="tab-documents" asp-title="@T("Cases.Documents")">
+                    <div class="card card-default">
+                        <div class="card-body">
+                            @await Html.PartialAsync("_CreateOrUpdate.Documents", Model)
+                        </div>
+                    </div>
+                </nop-tab>
+                <nop-tab asp-name="tab-invitecontact" asp-title="@T("Cases.InviteContact")">
+                    <div class="card card-default">
+                        <div class="card-body">
+                            @await Html.PartialAsync("_CreateOrUpdate.InvitedContacts", Model)
+                        </div>
+                    </div>
+                </nop-tab>
+                <nop-tab asp-name="tab-notes" asp-title="@T("Cases.Note")">
+                    <div class="card card-default card-search">
+                        @await Html.PartialAsync("_CreateOrUpdate.Notes", Model)
+                    </div>
+                </nop-tab>
+            </nop-tabs>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        $('#CaseNumberDetail').mask('A-000-000-000');
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.location.hash === "#tab-documents") {
+            const tab = document.querySelector('[href="#tab-documents"]');
+            if (tab) {
+                tab.click(); // trigger tab
+            }
+        }
+    });
+</script>

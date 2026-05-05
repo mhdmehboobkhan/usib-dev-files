@@ -1,0 +1,351 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "";
+}
+
+<table class="table table-hover table-bordered" style="max-width: 500px;">
+    @if (Model.CaseStep == (int)CaseStep.CaseNumber || Model.CaseStep == (int)CaseStep.DefendentInfo || Model.CaseStep == (int)CaseStep.BailBondInfo || Model.CaseStep == (int)CaseStep.CollateralInfo || Model.CaseStep == (int)CaseStep.Summary)
+    {
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.CaseNumber")
+            </td>
+            <td>
+                @Model.CaseNumberDetail
+            </td>
+        </tr>
+        @if (Model.CaseStep == (int)CaseStep.CaseNumber && !Model.ContactPerson)
+        {
+            <tr>
+                <td colspan="2">
+                    <a href="@Url.Action("CaseDetailAdd", "Case", new { caseDetailId = Model.Id })" style="margin-bottom: 10px;">@T("Admin.Common.Edit")</a>
+                </td>
+            </tr>
+        }
+    }
+
+    @if (Model.CaseStep == (int)CaseStep.DefendentInfo || Model.CaseStep == (int)CaseStep.BailBondInfo || Model.CaseStep == (int)CaseStep.CollateralInfo || Model.CaseStep == (int)CaseStep.Summary)
+    {
+        <tr>
+            <th colspan="2">
+                <strong>@T("CaseDetail.CaseDetails.DefendentInfo")</strong>
+            </th>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.FirstName")
+            </td>
+            <td>
+                @Model.DefendantInfo.FirstName
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.LastName")
+            </td>
+            <td>
+                @Model.DefendantInfo.LastName
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.DateOfBirth")
+            </td>
+            <td>
+                @(Model.DefendantInfo.DateOfBirth.HasValue ? Model.DefendantInfo.DateOfBirth.Value.ToString("MM/dd/yyyy") : "")
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.BirthCountry")
+            </td>
+            <td>
+                @{
+                    var birthCountry = Model.DefendantInfo.AvailableCountriesOfBirth.Where(x => x.Value == Model.DefendantInfo.BirthCountryId.ToString()).FirstOrDefault();
+                    if (birthCountry != null)
+                    {
+                        <span>@birthCountry.Text</span>
+                    }
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.DetnetionCenter")
+            </td>
+            <td>
+                @Model.DefendantInfo.DetnetionCenter
+            </td>
+        </tr>
+        <tr>
+            <th colspan="2">Defendant Current Address</th>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.StreetAddress")
+            </td>
+            <td>
+                @Model.DefendantInfo.StreetAddress
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.Country")
+            </td>
+            <td>
+                @{
+                    var country = Model.DefendantInfo.AvailableCountries.Where(x => x.Value == Model.DefendantInfo.CountryId.ToString()).FirstOrDefault();
+                    if (country != null)
+                    {
+                        <span>@country.Text</span>
+                    }
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.StateProvince")
+            </td>
+            <td>
+                @{
+                    var state = Model.DefendantInfo.AvailableStates.Where(x => x.Value == Model.DefendantInfo.StateProvinceId.ToString()).FirstOrDefault();
+                    if (state != null)
+                    {
+                        <span>@state.Text</span>
+                    }
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.City")
+            </td>
+            <td>
+                @Model.DefendantInfo.City
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.ZipPostalCode")
+            </td>
+            <td>
+                @Model.DefendantInfo.ZipPostalCode
+            </td>
+        </tr>
+        <tr>
+            <th colspan="2">Defendant Contact Info</th>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.Email")
+            </td>
+            <td>
+                @Model.DefendantInfo.Email
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("DefendantInformation.Fields.Phone")
+            </td>
+            <td>
+                @Model.DefendantInfo.Phone
+            </td>
+        </tr>
+        @if (Model.CaseStep == (int)CaseStep.DefendentInfo && !Model.ContactPerson)
+        {
+            <tr>
+                <td colspan="2">
+                    <a href="@Url.Action("CaseDefendentInfo", "Case", new { caseDetailId = Model.Id })" style="margin-bottom: 10px;">@T("Admin.Common.Edit")</a>
+                </td>
+            </tr>
+        }
+    }
+    @if (Model.CaseStep == (int)CaseStep.BailBondInfo || Model.CaseStep == (int)CaseStep.CollateralInfo || Model.CaseStep == (int)CaseStep.Summary)
+    {
+        <tr>
+            <th colspan="2">
+                <strong>@T("CaseDetail.CaseDetails.BailBondInfo")</strong>
+            </th>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.CaseDetails.CollateralType")
+            </td>
+            <td>
+                @Model.BailBondInfo.CollateralTypeStr
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.BailAmount")
+            </td>
+            <td>
+                @Model.BailBondInfo.BailAmountTotal
+            </td>
+        </tr>
+        @if (Model.CaseStep == (int)CaseStep.Summary || Model.CaseStep == (int)CaseStep.BailBondInfo)
+        {
+            <tr>
+                <td>
+                    @T("CaseDetail.Fields.AuthorizedPaymentWithoutTax")
+                </td>
+                <td>
+                    @Model.AuthorizedPaymentWithoutTax
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    @T("CaseDetail.Fields.AuthorizedTransactionTax")
+                </td>
+                <td>
+                    @Model.AuthorizedTransactionTax
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    @T("CaseDetail.Fields.AuthorizedAmount")
+                </td>
+                <td>
+                    @Model.AuthorizedPayment
+                </td>
+            </tr>
+        }
+
+        @if (Model.CaseStep == (int)CaseStep.BailBondInfo && !Model.ContactPerson)
+        {
+            <tr>
+                <td colspan="2">
+                    <a href="@Url.Action("CaseBailBondInfo", "Case", new { caseDetailId = Model.Id })" style="margin-bottom: 10px;">@T("Admin.Common.Edit")</a>
+                </td>
+            </tr>
+        }
+    }
+    @if (Model.MortgageDetail.Id > 0)
+    {
+        <tr>
+            <th colspan="2">
+                <strong>@T("CaseDetail.CaseDetails.MortgageDetail")</strong>
+            </th>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.StreetAddress")
+            </td>
+            <td>
+                @Model.MortgageDetail.StreetAddress
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.State")
+            </td>
+            <td>
+                @{
+                    var selectedMortgageState = Model.MortgageDetail.AvailableStates.Where(x => x.Selected).FirstOrDefault();
+                }
+                @(selectedMortgageState == null ? "" : selectedMortgageState.Value)
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.City")
+            </td>
+            <td>
+                @Model.MortgageDetail.City
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.County")
+            </td>
+            <td>
+                @Model.MortgageDetail.County
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.ZipPostalCode")
+            </td>
+            <td>
+                @Model.MortgageDetail.ZipPostalCode
+            </td>
+        </tr>
+        @* <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.NameOnMortgage")
+            </td>
+            <td>
+                @Model.MortgageDetail.NameOnMortgage
+            </td>
+        </tr> *@
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.CurrentBalance")
+            </td>
+            <td>
+                @Model.MortgageDetail.CurrentBalanceValue
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.IndemnitorOne")
+            </td>
+            <td>
+                @Model.MortgageDetail.IndemnitorOne
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.MortgageDetail.IndemnitorTwo")
+            </td>
+            <td>
+                @Model.MortgageDetail.IndemnitorTwo
+            </td>
+        </tr>
+
+        @if (!Model.ContactPerson)
+        {
+            <tr>
+                <td colspan="2">
+                    <a href="@Url.Action("CaseMortgageInfo", "Case", new { caseDetailId = Model.Id })" style="margin-bottom: 10px;">@T("Admin.Common.Edit")</a>
+                </td>
+            </tr>
+        }
+    }
+
+    @if ((Model.CaseStep == (int)CaseStep.Summary))
+    {
+        <tr>
+            <th colspan="2">
+                <strong>@T("CaseDetail.CaseDetails.CaseFee")</strong>
+            </th>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.ServiceFee")
+            </td>
+            <td>
+                @Model.CaseDetailFee.ServiceFee
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.FillingFee")
+            </td>
+            <td>
+                @Model.CaseDetailFee.FillingFee
+            </td>
+        </tr>
+        <tr>
+            <td>
+                @T("CaseDetail.Fields.FeeStatus")
+            </td>
+            <td>
+                @Model.CaseDetailFee.FeeStatus
+            </td>
+        </tr>
+    }
+</table>

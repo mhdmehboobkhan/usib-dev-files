@@ -1,0 +1,66 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.Summary").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+    {
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("CaseDetail.CaseDetails.Summary")
+        <small>
+            <i class="fa fa-arrow-circle-left"></i>
+            <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.Id })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
+        </small>
+    </h1>
+</div>
+
+<div class="content casedetail">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-5">
+                            @await Component.InvokeAsync("CaseDetailSummaryPerStep", new { caseDetailId = Model.Id, caseStep = (int)CaseStep.Summary })
+                        </div>
+                        <div class="col-md-4 summary">
+                            @await Component.InvokeAsync("Logo")
+                            <p>@T("CaseDetail.CaseDetails.Summary.Info")</p>
+                            <p>
+                                <div class="form-group row">
+                                    <div class="col-md-12">
+                                        <a name="generatedocuments" href="@Url.RouteUrl("GenerateCaseDetailDocuments", new { id = Model.Id })" class="btn bg-blue">
+                                            <i class="fas fa-file-fragment"></i>
+                                            @T("CaseDetail.Documents.GenerateButton")
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                @if (!Model.ContactPerson && Model.BailBondInfo.BailAmount > 0 && Model.CaseDetailFee.FeeStatusId != (int)CaseFeeStatus.Paid && Model.CaseDetailFee.FeeStatusId != (int)CaseFeeStatus.Approved)
+                                {
+                                    <div class="form-group row">
+                                        <div class="col-md-12">
+                                            <button type="button" name="managefee" onclick="window.location.href = '/case/casedetailfeeoptions/@Model.Id'" class="btn bg-blue">
+                                                <i class="fas fa-money-check-dollar"></i>
+                                                @T("CaseDetail.Fields.FeeAction.Pay")
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

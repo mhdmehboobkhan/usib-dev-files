@@ -1,0 +1,128 @@
+﻿@model CaseDetailAddModel
+@using Nop.Web.Models.Cases
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.AddNew").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+    {
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<form asp-route="CaseDetailAdd" asp-route-caseDetailId="@(Model.Id > 0 ? Model.Id : null)" method="post" id="casedetailadd">
+    @* onsubmit="return confirm('Are you sure you want to save this number?');" *@
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("CaseDetail.CaseDetails.AddNew")
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <input asp-for="Id" type="hidden" />
+                        <input asp-for="CaseStepId" type="hidden" />
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="CaseNumberDetail" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <nop-editor asp-for="CaseNumberDetail" asp-required="true" />
+                                        <span asp-validation-for="CaseNumberDetail"></span>
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-3 offset-md-3">
+                                        <button type="submit" id="btn-submit" name="save" data-href="/Case/CaseDefendentInfo?caseDetailId=@Model.Id" class="btn bg-blue">
+                                            <i class="far fa-floppy-disk"></i>
+                                            @T("Common.SaveNext")
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        $('#CaseNumberDetail').mask('A-000-000-000');
+
+        if ('@Model.AlreadyExist' == 'True') {
+            $('#joincase-window').modal('show');
+        }
+
+        var confirmed = false;
+
+        function showConfirm(e) {
+            if (confirmed) return true;
+
+            e.preventDefault();
+
+            confirm('Are you sure you want to create this Case File?', function () {
+                confirmed = true;
+                $('#casedetailadd')[0].submit(); // native submit (avoids loop)
+            }, cancelResult);
+
+            return false;
+        }
+
+        // catch normal submit
+        $('#casedetailadd').on('submit', showConfirm);
+
+        // catch enter key anywhere in form
+        $('#casedetailadd').on('keydown', 'input', function (e) {
+            if (e.key === 'Enter') {
+                showConfirm(e);
+            }
+        });
+    });
+
+    function cancelResult() {
+        console.log('Pressed Cancel');
+    }
+</script>
+
+@if (Model.AlreadyExist)
+{
+    <div id="joincase-window" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="joincase-window-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="joincase-window-title">@T("CaseDetail.CaseDetails.JoinTitle")</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="form-horizontal">
+                    <div class="modal-body text-center">
+                        <ul class="common-list">
+                            <li>
+                                <em>@T("CaseDetail.Fields.CaseNumberDetail.AlreadyExist")</em>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="modal-body text-center">
+                        <button type="button" name="cancel" data-dismiss="modal" class="btn btn-default">
+                            <i class="fa fa-times"></i>
+                            @T("Admin.Common.cancel")
+                        </button>
+                        <a href="@Url.RouteUrl(NopRouteNames.General.CUSTOMER_CASEDETAILJOIN, new { caseDetailId = Model.ExistingCaseDetailId })" name="join" class="btn btn-primary">
+                            <i class="fa fa-floppy-o"></i>
+                            @T("CaseDetail.CaseDetails.Join")
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+}

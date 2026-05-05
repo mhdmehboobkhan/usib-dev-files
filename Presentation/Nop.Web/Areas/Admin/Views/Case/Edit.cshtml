@@ -1,0 +1,42 @@
+@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+
+@{
+    //page title
+    ViewBag.PageTitle = T("Admin.Cases.CaseDetail").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("Cases");
+}
+<form asp-controller="Case" asp-action="Edit" method="post" id="casedetail-form">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.Cases.CaseDetail") - @Model.CaseNumberDetail
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-action="List">@T("Admin.Cases.BackToList")</a>
+            </small>
+        </h1>
+        <div class="float-right">
+            <button type="button" id="btnComposeAnEmail"
+                    onclick="javascript:OpenWindow('@(Url.Action("ComposeAnEmailPopup", "Case", new { id = Model.Id }))', 800, 800, true); return false;"
+                    class="btn bg-green">
+                <i class="far fa-envelope"></i>
+                @T("Admin.Cases.CaseDetail.ComposeAnEmail")
+            </button>
+            <button type="submit" name="save" class="btn btn-primary">
+                <i class="far fa-floppy-disk"></i>
+                @T("Admin.Common.Save")
+            </button>
+            <button type="submit" name="save-continue" class="btn btn-primary">
+                <i class="far fa-floppy-disk"></i>
+                @T("Admin.Common.SaveContinue")
+            </button>
+            <span id="case-delete" class="btn btn-danger">
+                <i class="far fa-trash-can"></i>
+                @T("Admin.Common.Delete")
+            </span>
+        </div>
+    </div>
+    @await Html.PartialAsync("_CreateOrUpdate", Model)
+</form>
+<nop-delete-confirmation asp-model-id="@Model.Id" asp-button-id="case-delete" />

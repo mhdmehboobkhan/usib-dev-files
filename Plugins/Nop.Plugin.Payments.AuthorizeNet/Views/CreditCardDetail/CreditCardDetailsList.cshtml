@@ -1,0 +1,248 @@
+﻿@model Nop.Plugin.Payments.AuthorizeNet.Models.CustomerCardDetailSearchModel
+
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = T("Plugins.Payments.AuthorizeNet.CreditCardDetailsList").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("CreditCardDetailsList");
+}
+<nop-antiforgery-token />
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Plugins.Payments.AuthorizeNet.CreditCardDetailsList")
+    </h1>
+</div>
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div class="search-body">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="ApplicantFirstName" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="ApplicantFirstName" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="ApplicantLastName" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="ApplicantLastName" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="ApplicantEmail" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="ApplicantEmail" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="CardStatusIds" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-select asp-for="CardStatusIds" asp-items="Model.AvailableCardStatuses" asp-multiple="true" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="LeaveDaysLeft" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="LeaveDaysLeft" />
+                                    </div>
+                                </div>
+                                <div class="form-group row" id="pnlDaysLeft" style="display:none">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="DaysLeft" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="DaysLeft" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="text-center col-12">
+                                <button type="button" id="search-creditcard-details" class="btn bg-blue btn-search">
+                                    <i class="fa fa-search"></i>
+                                    @T("Admin.Common.Search")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-default">
+                <div class="card-body">
+                    <div id="creditcard-details-grid"></div>
+                    <script>
+                        $(document).ready(function() {
+                            $("#creditcard-details-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("CreditCardDetailsList", "CreditCardDetail"))",
+                                            type: "POST",
+                                            dataType: "json",
+                                            data: function() {
+                                                var data = {
+                                                    ApplicantFirstName: $('#@Html.IdFor(model => model.ApplicantFirstName)').val(),
+                                                    ApplicantLastName: $('#@Html.IdFor(model => model.ApplicantLastName)').val(),
+                                                    ApplicantEmail: $('#@Html.IdFor(model => model.ApplicantEmail)').val(),
+                                                    CardStatusIds: $('#@Html.IdFor(model => model.CardStatusIds)').val(),
+                                                    LeaveDaysLeft: $('#@Html.IdFor(model => model.LeaveDaysLeft)').is(':checked'),
+                                                };
+
+                                                if (!$('#@Html.IdFor(model => model.LeaveDaysLeft)').is(':checked')) {
+                                                    data.DaysLeft = $('#@Html.IdFor(model => model.DaysLeft)').val();
+                                                }
+
+                                                addAntiForgeryToken(data);
+                                                return data;
+                                            }
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors"
+                                    },
+                                    error: function(e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize: @(Model.PageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                dataBound: function () {
+                                    var grid = this;
+
+                                    // find the table generated by Kendo
+                                    var table = grid.wrapper.find("table[role='grid']");
+
+                                    // avoid double-wrapping on paging / refresh
+                                    if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                        table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                    }
+                                },
+                                pageable: {
+                                    refresh: true,
+                                    pageSizes: [@(Model.AvailablePageSizes)],
+                                    @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                                },
+                                editable: {
+                                    confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                    mode: "inline"
+                                },
+                                scrollable: false,
+                                columns: [
+                                    {
+                                        field: "CardNumber",
+                                        title: "@T("Payment.CardNumber")"
+                                    }, {
+                                        field: "CardholderName",
+                                        title: "@T("Payment.CardholderName")",
+                                        template: '<a class="" href="@Url.Content("~/Admin/Customer/Edit/")#=CustomerId#">#=CardholderName#</a>'
+                                    }, {
+                                        field: "CustomerName",
+                                        title: "@T("Payment.CustomerName")",
+                                        template: '<span>#=CustomerName# </br > #=CustomerEmail#</span>'
+                                    }, {
+                                        field: "ExpireMonth",
+                                        title: "@T("Payment.ExpireMonth")"
+                                    }, {
+                                        field: "AuthorizationDaysLeft",
+                                        title: "@T("Payment.AuthorizationDaysLeft")",
+                                        template: '<span class="grid-report-item ' +
+                                            '# if(AuthorizationDaysLeft == null) {# reds #} #' +
+                                            '# if(AuthorizationDaysLeft <= 3 && AuthorizationDaysLeft != null) {# red #} #' +
+                                            '# if(AuthorizationDaysLeft >= 4 && AuthorizationDaysLeft < 6) {# orange #} #' +
+                                            '# if(AuthorizationDaysLeft >= 6 && AuthorizationDaysLeft < 7) {# yellow #} #' +
+                                            '# if(AuthorizationDaysLeft > 8) {# green #} #' +
+                                            '"># if(AuthorizationDaysLeft == null) {# #="@T("Payment.CardNotused")"# #} else {# #=AuthorizationDaysLeft# #} # </span>'
+                                    }, {
+                                        field: "CardStatus",
+                                        title: "@T("Payment.CardStatus")",
+                                        width: 100,
+                                        template: '<span class="grid-report-item ' +
+                                            '# if(CardStatusId == 10) {# green #} #' +
+                                            '# if(CardStatusId == 15) {# gray #} #' +
+                                            '# if(CardStatusId == 20) {# yellow #} #' +
+                                            '# if(CardStatusId == 30) {# red #} #' +
+                                            '">#=CardStatus#</span>'
+                                    },  {
+                                        field: "AddressHtml",
+                                        title: "@T("Payment.Address")",
+                                        encoded: false
+                                    }, {
+                                        field: "CaseDetailId",
+                                        title: "@T("Admin.Common.ViewCase")",
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '# if (CaseDetailId != null) { # <a class="btn btn-default" href="@Html.Raw(Url.Action("Edit", "Case"))/#=CaseDetailId#"><i class="fa fa-pencil"></i>@T("Admin.Common.ViewCase")</a> # } #'
+                                    }, {
+                                        field: "CustomerId",
+                                        title: "@T("Admin.Common.ViewApplicant")",
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '<a class="btn btn-default" href="@Html.Raw(Url.Action("Edit", "Customer"))/#=CustomerId#"><i class="fa fa-eye"></i>@T("Admin.Common.ViewApplicant")</a>'
+                                    }
+                                ]
+                            });
+
+                            $("".concat("#@Html.IdFor(model => model.ApplicantFirstName),",
+                            "#@Html.IdFor(model => model.ApplicantLastName)")).keydown(function(event) {
+                                if (event.keyCode === 13) {
+                                    $("#search-creditcard-details").click();
+                                    return false;
+                                }
+                            });
+
+                            //search button
+                            $('#search-creditcard-details').click(function () {
+                                //search
+                                var grid = $('#creditcard-details-grid').data('kendoGrid');
+                                grid.dataSource.page(1); //new search. Set page size to 1
+                                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                                return false;
+                            });
+
+                            $("#@Html.IdFor(model => model.LeaveDaysLeft)").click(toggleShowDaysLeft);
+                            function toggleShowDaysLeft() {
+                                if ($('#@Html.IdFor(model => model.LeaveDaysLeft)').is(':checked')) {
+                                    $('#pnlDaysLeft').hide();
+                                } else {
+                                    $('#pnlDaysLeft').show();
+                                }
+                            }
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    span.grid-report-item.orange {
+        background-color: #ff5e00;
+        color: #fff;
+    }
+</style>

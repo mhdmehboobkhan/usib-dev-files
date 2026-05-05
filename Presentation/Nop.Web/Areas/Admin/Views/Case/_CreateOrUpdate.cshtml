@@ -1,0 +1,48 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@inject IEventPublisher eventPublisher
+
+<div asp-validation-summary="All"></div>
+<input asp-for="Id" type="hidden" />
+<input asp-for="IsEdit" type="hidden" />
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <nop-tabs id="case-edit">
+            <nop-tab asp-name="tab-info" asp-title="@T("Admin.Cases.Info")" asp-default="true">@await Html.PartialAsync("_CreateOrUpdate.Info", Model)</nop-tab>
+            <nop-tab asp-name="tab-applicantinfo" asp-title="@T("Admin.Cases.ApplicantInfo")">@await Html.PartialAsync("_CreateOrUpdate.ApplicantInfo", Model)</nop-tab>
+            <nop-tab asp-name="tab-casefee" asp-title="@T("Admin.CaseFee")">@await Html.PartialAsync("_CreateOrUpdate.CaseFee", Model)</nop-tab>
+            <nop-tab asp-name="tab-Payments" asp-title="@T("Admin.Cases.Payments")">
+                <div class="card card-default">
+                    @await Html.PartialAsync("_CreateOrUpdate.ManageAuthorizations", Model)
+                </div>
+            </nop-tab>
+            <nop-tab asp-name="tab-paymentproof" asp-title="@T("Admin.Cases.PaymentProof")">
+                <div class="card card-default">
+                    @await Html.PartialAsync("_CreateOrUpdate.PaymentProofs", Model)
+                </div>
+            </nop-tab>
+            <nop-tab asp-name="tab-documents" asp-title="@T("Admin.Cases.Documents")">@await Html.PartialAsync("_CreateOrUpdate.Documents", Model)</nop-tab>
+            <nop-tab asp-name="tab-additionalcontacts" asp-title="@T("Admin.Cases.AdditionalContact")">
+                <div class="card card-default">
+                    @await Html.PartialAsync("_CreateOrUpdate.AdditionalContacts", Model)
+                </div>
+            </nop-tab>
+            <nop-tab asp-name="tab-notes" asp-title="@T("Admin.Cases.Note")">@await Html.PartialAsync("_CreateOrUpdate.Notes", Model)</nop-tab>
+        </nop-tabs>
+    </div>
+</div>
+@{
+    //custom tabs
+    var eventMessage = new AdminTabStripCreated(this.Html, "case-edit");
+    eventPublisher.Publish(eventMessage);
+    foreach (var eventBlock in eventMessage.BlocksToRender)
+    {
+        @eventBlock
+    }
+}
+
+<style>
+    .form-horizontal .label-wrapper i.fa:before {
+        position: unset;
+    }
+</style>

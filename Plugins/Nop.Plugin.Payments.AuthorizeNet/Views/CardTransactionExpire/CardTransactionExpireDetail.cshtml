@@ -1,0 +1,282 @@
+﻿@model Nop.Plugin.Payments.AuthorizeNet.Models.CardTransactionExpireDetailSearchModel
+
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetailList").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("CardTransactionExpireDetailList");
+}
+
+<form asp-controller="PaymentAuthorizeNet" asp-action="CardTransactionExpireDetail" method="post" id="card-transaction-expire-form">
+    <nop-antiforgery-token />
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetailList")
+        </h1>
+    </div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="search-body">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="CardName" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="CardName" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="NumberSequence" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="NumberSequence" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="text-center col-12">
+                                    <button type="button" id="search-card-transaction-expire" class="btn btn-primary btn-search">
+                                        <i class="fa fa-search"></i>
+                                        @T("Admin.Common.Search")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="card-transaction-expire-grid"></div>
+                        <script>
+                        $(document).ready(function() {
+                            $("#card-transaction-expire-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("CardTransactionExpireDetailList", "PaymentAuthorizeNet"))",
+                                            type: "POST",
+                                            dataType: "json",
+                                            data: function() {
+                                                var data = {
+                                                    CardName: $('#@Html.IdFor(model => model.CardName)').val(),
+                                                    NumberSequence: $('#@Html.IdFor(model => model.NumberSequence)').val(),
+                                                };
+                                                addAntiForgeryToken(data);
+                                                return data;
+                                            }
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors"
+                                    },
+                                    error: function(e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize: @(Model.PageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                dataBound: function () {
+                                    var grid = this;
+
+                                    // find the table generated by Kendo
+                                    var table = grid.wrapper.find("table[role='grid']");
+
+                                    // avoid double-wrapping on paging / refresh
+                                    if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                        table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                    }
+                                },
+                                pageable: {
+                                    refresh: true,
+                                    pageSizes: [@(Model.AvailablePageSizes)],
+                                    @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                                },
+                                editable: {
+                                    confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                    mode: "inline"
+                                },
+                                //details grid
+                                detailInit: detailInit,
+                                scrollable: false,
+                                columns: [
+                                {
+                                    field: "CardName",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.CardName")"
+                                }, {
+                                    field: "Days",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.Days")"
+                                @*},{
+                                    field: "NumberSequence",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.NumberSequence")",*@
+                                }, {
+                                    field: "AutoUpdateWithoutExpire",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.AutoUpdateWithoutExpire")",
+                                    template: '# if(AutoUpdateWithoutExpire) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                }, {
+                                    field: "IsDefault",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.IsDefault")",
+                                    template: '# if(IsDefault) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                }, {
+                                    field: "Active",
+                                    width: 100,
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.Active")",
+                                    template: '# if(Active) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                }, {
+                                    field: "CreatedOnUtc",
+                                    title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionExpireDetail.Fields.CreatedOnUtc")",
+                                    type: "date",
+                                    format: "{0:g}"
+                                },{
+                                    field: "Id",
+                                    title: "@T("Admin.Common.Edit")",
+                                    width: 100,
+                                    headerAttributes: { style: "text-align:center" },
+                                    attributes: { style: "text-align:center" },
+                                        template: '<button onclick=\"javascript:OpenWindow(\'@Url.Action("EditCardTransactionExpireDetailPopup", "PaymentAuthorizeNet")?Id=#=Id#&btnId=btnRefresh&formId=card-transaction-expire-form\', 800, 800, true); return false;\" class="btn btn-default"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</button>'
+                                }
+                                ]
+                            });
+
+                             //details grid
+                            function detailInit(e) {
+                                $("<div/>").appendTo(e.detailCell).kendoGrid({
+                                    dataSource: {
+                                        type: "json",
+                                        transport: {
+                                            read: {
+                                                url: "@Html.Raw(Url.Action("CardSequenceNumbersByCardExpireDetailId", "PaymentAuthorizeNet"))",
+                                                type: "POST",
+                                                dataType: "json",
+                                                data: function() {
+                                                    var data = {
+                                                        CardTransactionExpireDetailId: e.data.Id
+                                                    };
+                                                    addAntiForgeryToken(data);
+                                                    return data;
+                                                }
+                                            },
+                                            destroy: {
+                                                url: "@Html.Raw(Url.Action("SequenceNumberDelete", "PaymentAuthorizeNet"))",
+                                                type: "POST",
+                                                dataType: "json",
+                                                data: addAntiForgeryToken
+                                            }
+                                        },
+                                        schema: {
+                                            data: "Data",
+                                            total: "Total",
+                                            errors: "Errors",
+                                            model: {
+                                                id: "Id",
+                                                fields: {
+                                                    SequenceNumber: { editable: true, type: "string" },
+                                                    Id: { editable: false, type: "number" }
+                                                }
+                                            }
+                                        },
+                                        requestEnd: function (e) {
+                                            if (e.type == "create" || e.type == "update") {
+                                                this.read();
+                                            }
+                                        },
+                                        error: function(e) {
+                                            display_kendoui_grid_error(e);
+                                            // Cancel the changes
+                                            this.cancelChanges();
+                                        },
+                                        pageSize: @(Model.PageSize),
+                                        serverPaging: true,
+                                        serverFiltering: true,
+                                        serverSorting: true
+                                    },
+                                    scrollable: false,
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [@(Model.AvailablePageSizes)],
+                                        @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                                    },
+                                    editable: {
+                                        confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                        mode: "inline"
+                                    },
+                                    columns: [
+                                        {
+                                            field: "SequenceNumber",
+                                            title: "@T("Payment.SequenceNumber")",
+                                            width: 400
+                                        }, {
+                                            command: [
+                                                {
+                                                    name: "destroy",
+                                                    text: "@T("Admin.Common.Delete")"
+                                                }
+                                            ],
+                                            width: 200
+                                        }
+                                    ]
+                                });
+                            }
+
+                            $("".concat("#@Html.IdFor(model => model.CardName),",
+                            "#@Html.IdFor(model => model.NumberSequence)")).keydown(function(event) {
+                                if (event.keyCode === 13) {
+                                    $("#search-card-transaction-expire").click();
+                                    return false;
+                                }
+                            });
+
+                            //search button
+                            $('#search-card-transaction-expire').click(function () {
+                                //search
+                                var grid = $('#card-transaction-expire-grid').data('kendoGrid');
+                                grid.dataSource.page(1); //new search. Set page size to 1
+                                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                                return false;
+                            });
+                        });
+                        </script>
+                    </div>
+                    <div class="card-footer">
+                        <button type="button" id="btnAddNewRecord" class="btn btn-primary"
+                                onclick="javascript:OpenWindow('@(Url.Action("AddCardTransactionExpireDetailPopup", "PaymentAuthorizeNet", new {btnId = "btnRefresh", formId = "card-transaction-expire-form"}))', 800, 800, true);return false;">
+                            <i class="fas fa-square-plus"></i>
+                            @T("Plugins.Payments.AuthorizeNet.AddRecord")
+                        </button>
+                        <input type="button" id="btnRefresh" class="btn btn-default" style="display: none" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            $('#btnRefresh').click(function () {
+                //search
+                var grid = $('#card-transaction-expire-grid').data('kendoGrid');
+                grid.dataSource.page(1); //new search. Set page size to 1
+                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                return false;
+            });
+        });
+    </script>
+</form>

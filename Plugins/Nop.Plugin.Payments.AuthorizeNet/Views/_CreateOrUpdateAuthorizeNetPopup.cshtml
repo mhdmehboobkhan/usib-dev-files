@@ -1,0 +1,132 @@
+﻿@using Nop.Web.Framework.Extensions
+@model Nop.Plugin.Payments.AuthorizeNet.Models.AuthorizeNetMerchantAccountModel
+
+<div asp-validation-summary="All"></div>
+<input asp-for="Id" type="hidden" />
+
+@if (ViewBag.RefreshPage == true)
+{
+    <script>
+        try {window.opener.document.forms['@(Context.Request.Query["formId"])'].@(Context.Request.Query["btnId"]).click();}
+        catch (e){}
+        window.close();
+    </script>
+}
+
+<div class="cards-group">
+    <div class="card card-default card-popup">
+        <div class="card-body">
+            <p>
+                <b>@T("Plugins.Payments.AuthorizeNet.Notes")</b>
+            </p>
+            <p>
+                Before being able to use recurring payments, you'll need to activate this service; follow these steps:<br />
+                1. Log in to your Authorize.Net account.<br />
+                2. In your account settings specify the Silent Post URL (http://www.yourStore.com/Plugins/PaymentAuthorizeNet/IPNHandler)<br />
+                3. In your account settings activate the "Transaction Details API"
+            </p>
+            <div class="form-group row" @(Model.AvailableStores.SelectionIsNotPossible() ? Html.Raw("style=\"display:none\"") : null)>
+                <div class="col-sm-3">
+                    <nop-label asp-for="StoreId" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-select asp-for="StoreId" asp-items="Model.AvailableStores" />
+                    <span asp-validation-for="StoreId"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="UseSandbox" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="UseSandbox" asp-postfix="@Model.UseSandbox" />
+                    <span asp-validation-for="UseSandbox"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="TransactModeId" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-select asp-for="TransactModeId" asp-items="Model.TransactModeValues" />
+                    <span asp-validation-for="TransactModeId"></span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="TransactionKey" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="TransactionKey" asp-postfix="@Model.TransactionKey" />
+                    <span asp-validation-for="TransactionKey"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="LoginId" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="LoginId" asp-postfix="@Model.LoginId" />
+                    <span asp-validation-for="LoginId"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="FriendlyName" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="FriendlyName" asp-postfix="@Model.FriendlyName" />
+                    <span asp-validation-for="FriendlyName"></span>
+                </div>
+            </div>
+            @*<div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="UseShippingAddressAsBilling" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="UseShippingAddressAsBilling" asp-postfix="@Model.UseShippingAddressAsBilling" />
+                    <span asp-validation-for="UseShippingAddressAsBilling"></span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="AdditionalFeePercentage" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="AdditionalFeePercentage" asp-postfix="@Model.AdditionalFeePercentage" />
+                    <span asp-validation-for="AdditionalFeePercentage"></span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="AdditionalFee" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="AdditionalFee" asp-postfix="@Model.AdditionalFee" />
+                    <span asp-validation-for="AdditionalFee"></span>
+                </div>
+            </div>*@
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="DisplayOrder" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="DisplayOrder" asp-postfix="@Model.DisplayOrder" />
+                    <span asp-validation-for="DisplayOrder"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="Active" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="Active" asp-postfix="@Model.Active" />
+                    <span asp-validation-for="Active"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

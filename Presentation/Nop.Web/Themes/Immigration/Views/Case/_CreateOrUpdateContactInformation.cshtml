@@ -1,0 +1,103 @@
+﻿@model ContactInformationModel
+@using Nop.Web.Models.Cases
+<input asp-for="Id" type="hidden" />
+<input asp-for="CaseDetailId" type="hidden" />
+<div class="row">
+    <div class="col-md-6">
+        @if (Model.Active)
+        {
+            <input asp-for="FirstName" type="hidden" />
+            <input asp-for="LastName" type="hidden" />
+            <input asp-for="Email" type="hidden" />
+            <input asp-for="Phone" type="hidden" />
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FirstName" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">@Model.FirstName</div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="LastName" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">@Model.LastName</div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Email" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">@Model.Email</div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Phone" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">@Model.Phone</div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Active" />
+                </div>
+                <div class="col-md-9">
+                    <div class="form-text-row">Active</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="FirstName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="FirstName" asp-required="true" />
+                    <span asp-validation-for="FirstName"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="LastName" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="LastName" asp-required="true" />
+                    <span asp-validation-for="LastName"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Email" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="Email" asp-required="true" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-md-3">
+                    <nop-label asp-for="Phone" />
+                </div>
+                <div class="col-md-9">
+                    <nop-editor asp-for="Phone" asp-required="true" />
+                    <span asp-validation-for="Phone"></span>
+                </div>
+            </div>
+        }
+
+        <div class="form-group row">
+            <div class="col-md-3">
+                <nop-label asp-for="SelectedCaseIds" />
+            </div>
+            <div class="col-md-9">
+                <nop-select asp-for="SelectedCaseIds" asp-items="Model.AvailableCases" asp-multiple="true" />
+            </div>
+        </div>
+    </div>
+</div>

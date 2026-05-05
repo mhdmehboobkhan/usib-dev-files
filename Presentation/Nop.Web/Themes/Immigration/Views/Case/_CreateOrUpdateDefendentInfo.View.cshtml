@@ -1,0 +1,155 @@
+﻿@model DefendantInformationModel
+@using Nop.Web.Models.Cases
+@{
+    var countryId = Model.CountryId;
+}
+<input asp-for="Id" type="hidden" />
+<input asp-for="CaseDetailId" type="hidden" />
+<input asp-for="CaseStepId" type="hidden" />
+
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="FirstName" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.FirstName</div>
+        <span asp-validation-for="FirstName"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="LastName" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.LastName</div>
+        <span asp-validation-for="LastName"></span>
+    </div>
+</div>
+<div class="form-group row date-of-birth">
+    <div class="col-md-3">
+        <nop-label asp-for="DateOfBirthDay" />
+    </div>
+    <div class="col-md-9">
+        @{
+            var dateOfBirth = Model.ParseDateOfBirth();
+            if (dateOfBirth.HasValue)
+            {
+                <div class="form-text-row">@Model.DateOfBirth.Value.ToString("MM/dd/yyyy")</div>
+            }
+        }
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="BirthCountryId" />
+    </div>
+    <div class="col-md-9">
+        @{
+            var selectedBirthCountry = Model.AvailableCountriesOfBirth.FirstOrDefault(s => s.Value == Model.BirthCountryId.ToString());
+            if (selectedBirthCountry != null)
+            {
+                <div class="form-text-row">@selectedBirthCountry.Text</div>
+            }
+        }
+        <span asp-validation-for="BirthCountryId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="DetnetionCenter" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.DetnetionCenter</div>
+        <span asp-validation-for="DetnetionCenter"></span>
+    </div>
+</div>
+<h3>Defendant Current Address</h3>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="StreetAddress" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.StreetAddress</div>
+        <span asp-validation-for="StreetAddress"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="CountryId" />
+    </div>
+    <div class="col-md-9">
+        @{
+            var selectedCountry = Model.AvailableCountries.FirstOrDefault(s => s.Value == Model.CountryId.ToString());
+            if (selectedCountry != null)
+            {
+                <div class="form-text-row">@selectedCountry.Text</div>
+            }
+        }
+        <span asp-validation-for="CountryId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="StateProvinceId" />
+    </div>
+    <div class="col-md-9">
+        @{
+            var selectedState = Model.AvailableStates.FirstOrDefault(s => s.Value == Model.StateProvinceId.ToString());
+            if (selectedState != null)
+            {
+                <div class="form-text-row">@selectedState.Text</div>
+            }
+        }
+        <span asp-validation-for="StateProvinceId"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="City" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.City</div>
+        <span asp-validation-for="City"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="ZipPostalCode" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.ZipPostalCode</div>
+        <span asp-validation-for="ZipPostalCode"></span>
+    </div>
+</div>
+<h3>Defendant Contact Info</h3>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="Email" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.Email</div>
+        <span asp-validation-for="Email"></span>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-md-3">
+        <nop-label asp-for="Phone" />
+    </div>
+    <div class="col-md-9">
+        <div class="form-text-row">@Model.Phone</div>
+        <span asp-validation-for="Phone"></span>
+    </div>
+</div>
+<div class="phone-list">
+    @foreach (var otherPhone in Model.OtherPhoneNumbers)
+    {
+        <div class="form-group row">
+            <div class="col-md-3">
+                <label for=""></label>
+            </div>
+            <div class="col-md-9 phone-input">
+                <div class="form-text-row">@otherPhone.Phone</div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,83 @@
+@model CustomerAuthorizeTransactionWithDetail
+@{
+    Layout = "_AdminPopupLayout";
+
+    //page title
+    ViewBag.PageTitle = T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.EditDetails").Text;
+}
+
+@if (ViewBag.RefreshPage == true)
+{
+    <script>
+        try {window.opener.document.forms['@(Context.Request.Query["formId"])'].@(Context.Request.Query["btnId"]).click();}
+        catch (e){}
+        window.close();
+    </script>
+}
+
+<form asp-controller="PaymentAuthorizeNet" asp-action="AuthorizeTransactionUpdatePopup"
+      asp-route-btnId="@Context.Request.Query["btnId"]"
+      asp-route-formId="@Context.Request.Query["formId"]">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.EditDetails")
+        </h1>
+        <div class="float-right">
+            <button type="submit" name="save" class="btn bg-blue">
+                <i class="fa fa-floppy-o"></i>
+                @T("Admin.Common.Save")
+            </button>
+        </div>
+    </div>
+
+    <div asp-validation-summary="All"></div>
+    <input asp-for="Id" type="hidden" />
+
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-popup card-popup">
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="AuthorizedAmountWithoutTaxValue" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="AuthorizedAmountWithoutTaxValue" />
+                                <span asp-validation-for="AuthorizedAmountWithoutTaxValue"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="ValidDays" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="ValidDays" />
+                                <span asp-validation-for="ValidDays"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="PendingValidDays" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="PendingValidDays" />
+                                <span asp-validation-for="PendingValidDays"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-sm-3">
+                                <nop-label asp-for="PendingValidDaysUpdateOn" />
+                            </div>
+                            <div class="col-sm-9">
+                                <nop-editor asp-for="PendingValidDaysUpdateOn" />
+                                <span asp-validation-for="PendingValidDaysUpdateOn"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,266 @@
+﻿@using Nop.Plugin.Payments.AuthorizeNet.Models
+@using Nop.Core
+@inject IWorkContext workContext
+@model CardTransactionDetailSearchModel
+
+@{
+    Layout = "_AdminLayout";
+    //page title
+    ViewBag.PageTitle = T("Plugins.Payments.AuthorizeNet.AuthorizeTransactions.List").Text;
+    NopHtml.SetActiveMenuItemSystemName("AuthorizeTransactionsList");
+}
+
+<form asp-controller="PaymentAuthorizeNet" asp-action="AuthorizeTransactions" method="post" id="card-transaction-expire-form">
+    <nop-antiforgery-token />
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Plugins.Payments.AuthorizeNet.AuthorizeTransactions")
+        </h1>
+    </div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="search-body">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="StartDate" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <input id="StartDate" name="StartDate" value="@(Model.StartDate.HasValue || Model.StartDate > DateTime.MinValue ? Model.StartDate.Value.ToShortDateString() : null)" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="EndDate" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <input id="EndDate" name="EndDate" value="@(Model.EndDate.HasValue || Model.EndDate > DateTime.MinValue ? Model.EndDate.Value.ToShortDateString() : null)" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="TransactionTypeId" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-select asp-for="TransactionTypeId" asp-items="@Model.AvailableTransactionTypes" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="CaseNumber" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="CaseNumber" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="CustomerName" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="CustomerName" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="AuthorizedAmount" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="AuthorizedAmount" asp-render-form-control-class="true" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="text-center col-12">
+                                    <button type="button" id="search-card-transactions" class="btn btn-primary btn-search">
+                                        <i class="fa fa-search"></i>
+                                        @T("Admin.Common.Search")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-default">
+                <div class="card-header">
+                    @T("Plugins.Payments.AuthorizeNet.CustomerAuthorizeTransactions.Detail")
+                </div>
+                <div class="card-body">
+                    <div id="card-transaction-grid"></div>
+                    <script>
+                        $(document).ready(function() {
+                            $("#card-transaction-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("AuthorizeTransactionsList", "PaymentAuthorizeNet"))",
+                                            type: "POST",
+                                            dataType: "json",
+                                            data: function() {
+                                                var data = {
+                                                    CaseNumber: $('#@Html.IdFor(model => model.CaseNumber)').val(),
+                                                    CustomerName: $('#@Html.IdFor(model => model.CustomerName)').val(),
+                                                    AuthorizedAmount: $('#@Html.IdFor(model => model.AuthorizedAmount)').val(),
+                                                    TransactionTypeId: $('#@Html.IdFor(model => model.TransactionTypeId)').val(),
+                                                    StartDate: $('#@Html.IdFor(model => model.StartDate)').val(),
+                                                    EndDate: $('#@Html.IdFor(model => model.EndDate)').val(),
+                                                };
+                                                addAntiForgeryToken(data);
+                                                return data;
+                                            }
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors"
+                                    },
+                                    error: function(e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize: @(Model.PageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                dataBound: function () {
+                                    var grid = this;
+
+                                    // find the table generated by Kendo
+                                    var table = grid.wrapper.find("table[role='grid']");
+
+                                    // avoid double-wrapping on paging / refresh
+                                    if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                        table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                    }
+                                },
+                                pageable: {
+                                    refresh: true,
+                                    pageSizes: [@(Model.AvailablePageSizes)],
+                                    @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                                },
+                                editable: {
+                                    confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                    mode: "inline"
+                                },
+                                scrollable: false,
+                                columns: [
+                                    {
+                                        field: "Id",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionDetail.Fields.Id")"
+                                    }, {
+                                        field: "MerchantAccount",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionDetail.Fields.MerchantAccount")"
+                                    }, {
+                                        field: "CustomerFullName",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.CardTransactionDetail.Fields.Customer")",
+                                        template: function(dataItem) {
+                                            return `
+                                                <div>
+                                                    <div>${dataItem.CustomerFullName}</div>
+                                                    <div>
+                                                        <a href="/Admin/Customer/Edit/${dataItem.CustomerId}">${dataItem.CustomerEmail}</a>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }
+                                    }, {
+                                        field: "TransactionType",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.TransactionType")"
+                                    }, {
+                                        field: "CaseNumber",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.CaseNumber")",
+                                        template: '<a class="" href="@Url.Content("~/Admin/Case/Edit/")#=CaseDetailId#">#=CaseNumber#</a>'
+                                    }, {
+                                        field: "TransactionStatus",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.TransactionStatus")",
+                                        template: '<span class="grid-report-item ' +
+                                        '# if(TransactionStatusId == 1) {# green #} #' +
+                                        '# if(TransactionStatusId == 2) {# green #} #' +
+                                        '# if(TransactionStatusId == 3) {# gray #} #' +
+                                        '# if(TransactionStatusId == 4) {# yellow #} #' +
+                                        '">#=TransactionStatus#</span>'
+                                    }, {
+                                        field: "VoidUrl",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.VoidUrl")",
+                                        width: 100,
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template:
+                                            "# if(VoidUrl != null && VoidUrl != '') {# <a href=\"#=VoidUrl#\" class='btn btn-default'><i class=\"fa fa-times-circle\"></i>@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.VoidUrl")</a> #} #"
+                                    }, {
+                                        field: "ReAuthorizeUrl",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.ReAuthorizeUrl")",
+                                        width: 100,
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template:
+                                            "# if(ReAuthorizeUrl != null && ReAuthorizeUrl != '') {# <a href=\"#=ReAuthorizeUrl#\" class='btn btn-default'><i class=\"fa fa-repeat\"></i>@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.ReAuthorizeUrl")</a> #} #"
+                                    }, {
+                                        field: "AuthorizedAmountWithoutTax",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.AuthorizedAmountWithoutTax")"
+                                    }, {
+                                        field: "TransactionFeeTax",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.TransactionFeeTax")"
+                                    }, {
+                                        field: "AuthorizedAmount",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.AuthorizedAmount")"
+                                    }, {
+                                        field: "Active",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.Active")",
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '# if(Active) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                    }, {
+                                        field: "CreatedOnUtc",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.CreatedOnUtc")",
+                                        type: "date",
+                                        format: "{0:g}"
+                                    }, {
+                                        field: "UpdatedOnUtc",
+                                        title: "@T("Plugins.Payments.AuthorizeNet.AuthorizeTransaction.Fields.UpdatedOnUtc")",
+                                        type: "date",
+                                        format: "{0:g}"
+                                    }
+                                ]
+                            });
+
+                            $("".concat("#@Html.IdFor(model => model.CaseNumber),","#@Html.IdFor(model => model.CustomerName),",
+                            "#@Html.IdFor(model => model.AuthorizedAmount)")).keydown(function(event) {
+                                if (event.keyCode === 13) {
+                                    $("#search-card-transactions").click();
+                                    return false;
+                                }
+                            });
+
+                            //search button
+                            $('#search-card-transactions').click(function () {
+                                //search
+                                var grid = $('#card-transaction-grid').data('kendoGrid');
+                                grid.dataSource.page(1); //new search. Set page size to 1
+                                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                                return false;
+                            });
+
+                            $('#@Html.IdFor(model => model.StartDate)').kendoDatePicker();
+                            $('#@Html.IdFor(model => model.EndDate)').kendoDatePicker();
+
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

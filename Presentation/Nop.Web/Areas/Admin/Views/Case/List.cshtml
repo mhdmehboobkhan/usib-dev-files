@@ -1,0 +1,256 @@
+@model CaseDetailSearchModel
+@using Nop.Web.Areas.Admin.Models.Cases
+
+@{
+    //page title
+    ViewBag.PageTitle = T("Admin.Cases.Manage").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("Cases");
+}
+<form asp-controller="Case" asp-action="List" method="post">
+    <nop-antiforgery-token />
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.Cases.Manage")
+        </h1>
+    </div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="CreatedFromUtc" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="CreatedFromUtc" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="CreatedToUtc" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="CreatedToUtc" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="ActiveId" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-select asp-for="ActiveId" asp-items="Model.AvailableActiveOptions" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="CaseStatusId" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-select asp-for="CaseStatusId" asp-items="Model.AvailableCaseStatuses" />
+                                    </div>
+                                </div>
+                            
+                            </div>
+                            <div class="col-md-7">
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="CaseNumber" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="CaseNumber" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="ApplicantName" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="ApplicantName" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="DefendantName" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="DefendantName" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <nop-label asp-for="Archived" />
+                                    </div>
+                                    <div class="col-md-8">
+                                        <nop-editor asp-for="Archived" />
+                                        @*<nop-select asp-for="ArchivedId" asp-items="Model.AvailableArchivedOptions" />*@
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="text-center col-12">
+                                <button type="button" id="search-cases" class="btn btn-primary btn-search">
+                                    <i class="fa fa-search"></i>
+                                    @T("Admin.Common.Search")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card card-default">
+                    <div class="card-body">
+                        <div id="cases-grid"></div>
+                        <script>
+                            $(document).ready(function() {
+                                $("#cases-grid").kendoGrid({
+                                    dataSource: {
+                                        type: "json",
+                                        transport: {
+                                            read: {
+                                                url: "@Html.Raw(Url.Action("List", "Case"))",
+                                                type: "POST",
+                                                dataType: "json",
+                                                data: function() {
+                                                    var data = {
+                                                        CaseNumber: $('#@Html.IdFor(model => model.CaseNumber)').val(),
+                                                        CreatedFromUtc: $('#@Html.IdFor(model => model.CreatedFromUtc)').val(),
+                                                        CreatedToUtc: $('#@Html.IdFor(model => model.CreatedToUtc)').val(),
+                                                        ApplicantName: $('#@Html.IdFor(model => model.ApplicantName)').val(),
+                                                        DefendantName: $('#@Html.IdFor(model => model.DefendantName)').val(),
+                                                        Archived: $('#@Html.IdFor(model => model.Archived)').is(':checked'),
+                                                        ActiveId: $('#@Html.IdFor(model => model.ActiveId)').val(),
+                                                        CaseStatusId: $('#@Html.IdFor(model => model.CaseStatusId)').val(),
+                                                    };
+                                                    addAntiForgeryToken(data);
+                                                    return data;
+                                                }
+                                            }
+                                        },
+                                        schema: {
+                                            data: "Data",
+                                            total: "Total",
+                                            errors: "Errors"
+                                        },
+                                        error: function(e) {
+                                            display_kendoui_grid_error(e);
+                                            // Cancel the changes
+                                            this.cancelChanges();
+                                        },
+                                        pageSize: @(Model.PageSize),
+                                        serverPaging: true,
+                                        serverFiltering: true,
+                                        serverSorting: true
+                                    },
+                                    dataBound: function () {
+                                        var grid = this;
+
+                                        // find the table generated by Kendo
+                                        var table = grid.wrapper.find("table[role='grid']");
+
+                                        // avoid double-wrapping on paging / refresh
+                                        if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                            table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                        }
+                                    },
+                                    pageable: {
+                                        refresh: true,
+                                        pageSizes: [@(Model.AvailablePageSizes)],
+                                        @await Html.PartialAsync("_GridPagerMessages")
+                                    },
+                                    editable: {
+                                        confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                        mode: "inline"
+                                    },
+                                    scrollable: false,
+                                    columns: [
+                                        {
+                                            field: "CaseNumberDetail",
+                                            title: "@T("Admin.CaseDetail.Fields.CaseNumberDetail")",
+                                        }, {
+                                            field: "ApplicantName",
+                                            title: "@T("Admin.CaseDetail.Fields.ApplicantName")",
+                                            template: function(dataItem) {
+                                                return `
+                                                    <div>
+                                                        <div>${dataItem.ApplicantName}</div>
+                                                        <div>
+                                                            <a href="/Admin/Customer/Edit/${dataItem.CustomerId}">${dataItem.ApplicantEmail}</a>
+                                                        </div>
+                                                    </div>
+                                                `;
+                                            }
+                                        }, {
+                                            field: "DefendantInfo.FullName",
+                                            title: "@T("Admin.CaseDetail.Fields.DefendantName")",
+                                        }, {
+                                            field: "CollateralType",
+                                            title: "@T("Admin.CaseDetail.Fields.CollateralType")",
+                                        }, {
+                                            field: "BailAmountValue",
+                                            title: "@T("Admin.CaseDetail.Fields.BailAmount")",
+                                        }, {
+                                            field: "PaymentDetail.AuthorizedPayment",
+                                            title: "@T("Admin.CaseDetail.Fields.PaymentDetail.AuthorizeAmount")",
+                                        }, {
+                                            field: "CaseDetailFee.TotalFee",
+                                            title: "@T("Admin.CaseDetail.Fields.Fee.TotalFee")",
+                                        }, {
+                                            field: "CaseDetailFee.FeeStatus",
+                                            title: "@T("Admin.CaseDetail.Fields.Fee.FeeStatus")",
+                                        }, {
+                                            field: "Id",
+                                            title: "@T("Admin.Common.Edit")",
+                                            width: 100,
+                                            headerAttributes: { style: "text-align:center" },
+                                            attributes: { style: "text-align:center" },
+                                            template: '<a class="btn btn-default" href="Edit/#=Id#"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</a>'
+                                        },{
+                                            field: "Active",
+                                            title: "@T("Admin.CaseDetail.Fields.Active")",
+                                            headerAttributes: { style: "text-align:center" },
+                                            attributes: { style: "text-align:center" },
+                                            template: '# if(Active) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                        }, {
+                                            field: "ClosedOnUtc",
+                                            title: "@T("Admin.CaseDetail.Fields.ClosedOnUtc")",
+                                            type: "date",
+                                            format: "{0:g}"
+                                        }, {
+                                            field: "CreatedOnUtc",
+                                            title: "@T("Admin.CaseDetail.Fields.CreatedOnUtc")",
+                                            type: "date",
+                                            format: "{0:g}"
+                                        }
+                                    ]
+                                });
+                            });
+                        </script>
+                        <script>
+                            $(document).ready(function() {
+                                //search button
+                                $('#search-cases').click(function() {
+                                    //search
+                                    var grid = $('#cases-grid').data('kendoGrid');
+                                    grid.dataSource.page(1); //new search. Set page size to 1
+                                    //grid.dataSource.read(); we already loaded the grid above using "page" function
+                                    return false;
+                                });
+
+                                $("#@Html.IdFor(model => model.ApplicantName), #@Html.IdFor(model => model.DefendantName)").keydown(function(event) {
+                                    if (event.keyCode == 13) {
+                                        $("#search-cases").click();
+                                        return false;
+                                    }
+                                });
+                            });
+                        </script>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

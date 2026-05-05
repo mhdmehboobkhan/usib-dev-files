@@ -1,0 +1,23 @@
+﻿@{
+    Layout = "_AdminPopupLayout";
+}
+@model Nop.Plugin.Payments.AuthorizeNet.Models.AuthorizeNetMerchantAccountModel
+
+<form asp-controller="PaymentAuthorizeNet" asp-action="AddAuthorizeNetPopup"
+      asp-route-btnId="@Context.Request.Query["btnId"]"
+      asp-route-formId="@Context.Request.Query["formId"]">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.Common.AddNew")
+        </h1>
+        <div class="float-right">
+            <input type="submit" name="save" class="btn bg-blue" value="@T("Admin.Common.Save")" />
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            @await Html.PartialAsync("~/Plugins/Payments.AuthorizeNet/Views/_CreateOrUpdateAuthorizeNetPopup.cshtml", Model)
+        </div>
+    </div>
+</form>

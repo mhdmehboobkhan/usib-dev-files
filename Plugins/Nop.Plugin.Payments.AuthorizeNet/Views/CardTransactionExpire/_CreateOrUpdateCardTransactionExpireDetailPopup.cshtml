@@ -1,0 +1,206 @@
+﻿@model Nop.Plugin.Payments.AuthorizeNet.Models.CardTransactionExpireDetailModel
+@using Nop.Core.Infrastructure
+@using Nop.Core.Domain.Common
+@{
+    var adminAreaSettings = EngineContext.Current.Resolve<AdminAreaSettings>();
+}
+<div asp-validation-summary="All"></div>
+<input asp-for="Id" type="hidden" />
+
+@if (ViewBag.RefreshPage == true)
+{
+    <script>
+        try {window.opener.document.forms['@(Context.Request.Query["formId"])'].@(Context.Request.Query["btnId"]).click();}
+        catch (e){}
+        window.close();
+    </script>
+}
+
+<div class="cards-group">
+    <div class="card card-default card-popup">
+        <div class="card-body">
+            <p>
+                Set expiration days of transaction per card type
+            </p>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="CardName" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="CardName" />
+                    @*<nop-select asp-for="CardName" asp-items="Model.AvailableCardTypes" />*@
+                    <span asp-validation-for="CardName"></span>
+                </div>
+            </div>
+            @*<div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="NumberSequence" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="NumberSequence" />
+                    <span asp-validation-for="NumberSequence"></span>
+                </div>
+            </div>*@
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="Days" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="Days" />
+                    <span asp-validation-for="Days"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="AutoUpdateWithoutExpire" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="AutoUpdateWithoutExpire" />
+                    <span asp-validation-for="AutoUpdateWithoutExpire"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="IsDefault" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="IsDefault" />
+                    <span asp-validation-for="IsDefault"></span>
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3">
+                    <nop-label asp-for="Active" />
+                </div>
+                <div class="col-sm-9">
+                    <nop-editor asp-for="Active" />
+                    <span asp-validation-for="Active"></span>
+                </div>
+            </div>
+        </div>
+
+        @* sequence numbers *@
+        @if (Model.Id > 0)
+        {
+            <div class="card-body">
+                <div id="sequencenumbers-grid"></div>
+
+                <script>
+            $(document).ready(function() {
+                $("#sequencenumbers-grid").kendoGrid({
+                    dataSource: {
+                        type: "json",
+                        transport: {
+                            read: {
+                                url: "@Html.Raw(Url.Action("SequenceNumbers", "PaymentAuthorizeNet"))",
+                                type: "POST",
+                                dataType: "json",
+                                data: function() {
+                                    var data = {
+                                        CardTransactionExpireDetailId: @(Model.Id)
+                                    };
+                                    addAntiForgeryToken(data);
+                                    return data;
+                                }
+                            },
+                            create: {
+                                url: "@Html.Raw(Url.Action("SequenceNumberAdd", "PaymentAuthorizeNet", new { CardTransactionExpireDetailId = Model.Id }))",
+                                type: "POST",
+                                dataType: "json",
+                                data: addAntiForgeryToken
+                            },
+                            update: {
+                                url: "@Html.Raw(Url.Action("SequenceNumberUpdate", "PaymentAuthorizeNet", new { CardTransactionExpireDetailId = Model.Id }))",
+                                type: "POST",
+                                dataType: "json",
+                                data: addAntiForgeryToken
+                            },
+                            destroy: {
+                                url: "@Html.Raw(Url.Action("SequenceNumberDelete", "PaymentAuthorizeNet"))",
+                                type: "POST",
+                                dataType: "json",
+                                data: addAntiForgeryToken
+                            }
+                        },
+                        schema: {
+                            data: "Data",
+                            total: "Total",
+                            errors: "Errors",
+                            model: {
+                                id: "Id",
+                                fields: {
+                                    SequenceNumber: { editable: true, type: "string" },
+                                    Id: { editable: false, type: "number" }
+                                }
+                            }
+                        },
+                        requestEnd: function(e) {
+                            if (e.type == "create" || e.type == "update") {
+                                this.read();
+                            }
+                        },
+                        error: function (e) {
+                            console.log(e);
+                            display_kendoui_grid_error(e);
+                            // Cancel the changes
+                            this.cancelChanges();
+                        },
+                        pageSize: @(adminAreaSettings.DefaultGridPageSize),
+                        serverPaging: true,
+                        serverFiltering: true,
+                        serverSorting: true
+                    },
+                    dataBound: function () {
+                        var grid = this;
+
+                        // find the table generated by Kendo
+                        var table = grid.wrapper.find("table[role='grid']");
+
+                        // avoid double-wrapping on paging / refresh
+                        if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                            table.wrap("<div class='custom-responsive-wrapper'></div>");
+                        }
+                    },
+                    pageable: {
+                        refresh: true,
+                        pageSizes: [@(adminAreaSettings.GridPageSizes)],
+                        @await Html.PartialAsync("~/Areas/Admin/Views/Shared/_GridPagerMessages.cshtml")
+                    },
+                    toolbar: [{ name: "create", text: "@T("Admin.Common.AddNewRecord")" }],
+                    editable: {
+                        confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                        mode: "inline"
+                    },
+                    scrollable: false,
+                    columns: [
+                        {
+                            field: "SequenceNumber",
+                            title: "@T("Payment.SequenceNumber")",
+                            width: 300
+                        }, {
+                            command: [
+                                {
+                                    name: "edit",
+                                    text: {
+                                        edit: "@T("Admin.Common.Edit")",
+                                        update: "@T("Admin.Common.Update")",
+                                        cancel: "@T("Admin.Common.Cancel")"
+                                    }
+                                }, {
+                                    name: "destroy",
+                                    text: "@T("Admin.Common.Delete")"
+                                }
+                            ],
+                            width: 200
+                        }
+                    ]
+                });
+            });
+
+                </script>
+
+            </div>
+        }
+    </div>
+</div>
+

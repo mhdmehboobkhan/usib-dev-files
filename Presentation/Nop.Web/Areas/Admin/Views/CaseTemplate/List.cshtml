@@ -1,0 +1,193 @@
+@model CaseTemplateSearchModel
+@{
+    //page title
+    ViewBag.PageTitle  = T("Admin.ContentManagement.CaseTemplates").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("CaseTemplates");
+}
+<nop-antiforgery-token />
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Admin.ContentManagement.CaseTemplates.List")
+    </h1>
+    <div class="float-right">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fa fa-plus-square"></i>
+            @T("Admin.Common.AddNew")
+        </a>
+    </div>
+</div>
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="TemplateName" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-editor asp-for="TemplateName" />
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="ActiveId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="ActiveId" asp-items="Model.AvailableActiveOptions" />
+                                </div>
+                            </div>
+                            <div class="form-group row" style="display:none">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchStoreId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchStoreId" asp-items="Model.AvailableStores" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchStateId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchStateId" asp-items="Model.AvailableStates" />
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-md-4">
+                                    <nop-label asp-for="SearchDocumentTypeId" />
+                                </div>
+                                <div class="col-md-8">
+                                    <nop-select asp-for="SearchDocumentTypeId" asp-items="Model.AvailableDocumentTypes" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 offset-md-4">
+                            <button type="button" id="search-casetemplates" class="btn btn-primary btn-search">
+                                <i class="fa fa-search"></i>
+                                @T("Admin.Common.Search")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card card-default">
+                <div class="card-body">
+                    <div id="templates-grid"></div>
+                    <script>
+                        $(document).ready(function () {
+                            $("#templates-grid").kendoGrid({
+                                dataSource: {
+                                    type: "json",
+                                    transport: {
+                                        read: {
+                                            url: "@Html.Raw(Url.Action("List", "CaseTemplate"))",
+                                            type: "POST",
+                                            dataType: "json",
+                                            data: function() {
+                                                var data = {
+                                                    TemplateName: $('#@Html.IdFor(model => model.TemplateName)').val(),
+                                                    SearchStoreId: $('#@Html.IdFor(model => model.SearchStoreId)').val(),
+                                                    SearchStateId: $('#@Html.IdFor(model => model.SearchStateId)').val(),
+                                                    ActiveId: $('#@Html.IdFor(model => model.ActiveId)').val(),
+                                                    SearchDocumentTypeId: $('#@Html.IdFor(model => model.SearchDocumentTypeId)').val(),
+                                                };
+                                                addAntiForgeryToken(data);
+                                                return data;
+                                            }
+                                        }
+                                    },
+                                    schema: {
+                                        data: "Data",
+                                        total: "Total",
+                                        errors: "Errors"
+                                    },
+                                    error: function (e) {
+                                        display_kendoui_grid_error(e);
+                                        // Cancel the changes
+                                        this.cancelChanges();
+                                    },
+                                    pageSize: @(Model.PageSize),
+                                    serverPaging: true,
+                                    serverFiltering: true,
+                                    serverSorting: true
+                                },
+                                dataBound: function () {
+                                    var grid = this;
+
+                                    // find the table generated by Kendo
+                                    var table = grid.wrapper.find("table[role='grid']");
+
+                                    // avoid double-wrapping on paging / refresh
+                                    if (!table.parent().hasClass("custom-responsive-wrapper")) {
+                                        table.wrap("<div class='custom-responsive-wrapper'></div>");
+                                    }
+                                },
+                                pageable: {
+                                    refresh: true,
+                                    pageSizes: [@(Model.AvailablePageSizes)],
+                                    @await Html.PartialAsync("_GridPagerMessages")
+                                },
+                                editable: {
+                                    confirmation: "@T("Admin.Common.DeleteConfirmation")",
+                                    mode: "inline"
+                                },
+                                scrollable: false,
+                                columns: [
+                                    {
+                                        field: "Name",
+                                        title: "@T("Admin.ContentManagement.CaseTemplates.Fields.Name")"
+                                    }, {
+                                        field: "StateProvinceName",
+                                        title: "@T("Admin.ContentManagement.CaseTemplates.Fields.StateProvinceId")"
+                                    }, {
+                                        field: "DocumentTypeNames",
+                                        title: "@T("Admin.ContentManagement.CaseTemplates.Fields.DocumentTypeNames")"
+                                    }, {
+                                        field: "IsRequiresSignature",
+                                        title: "@T("Admin.ContentManagement.CaseTemplates.Fields.IsRequiresSignature")",
+                                        width: 100,
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '# if(IsRequiresSignature) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                    }, {
+                                        field: "IsActive",
+                                        title: "@T("Admin.ContentManagement.CaseTemplates.Fields.IsActive")",
+                                        width: 100,
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '# if(IsActive) {# <i class="fa fa-check true-icon"></i> #} else {# <i class="fa fa-close false-icon"></i> #} #'
+                                    }, {
+                                        field: "Id",
+                                        title: "@T("Admin.Common.Edit")",
+                                        width: 100,
+                                        headerAttributes: { style: "text-align:center" },
+                                        attributes: { style: "text-align:center" },
+                                        template: '<a class="btn btn-default" href="Edit/#=Id#"><i class="fa fa-pencil"></i>@T("Admin.Common.Edit")</a>'
+                                    }
+                                ]
+                            });
+                        });
+                    </script>
+                    <script>
+                        $(document).ready(function () {
+                            //search button
+                            $('#search-casetemplates').click(function () {
+                                //search
+                                var grid = $('#templates-grid').data('kendoGrid');
+                                grid.dataSource.read();
+                            });
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

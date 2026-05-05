@@ -1,0 +1,16 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@using Nop.Core.Domain.Cases
+
+<div class="cards-group">
+    <div class="card card-default">
+        <div class="card-body">
+            <div class="form-group row">
+                <div class="col-md-12">
+                    @await Html.PartialAsync("_CaseDetailFee.Info", Model.CaseDetailFee)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

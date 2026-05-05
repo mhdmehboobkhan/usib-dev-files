@@ -1,0 +1,84 @@
+﻿@model CaseDetailFeeMainModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    //page title
+    ViewBag.PageTitle = T("Admin.Cases.Fee.Edit").Text;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("Cases");
+}
+<form asp-controller="Case" asp-action="CaseFeeEdit" method="post" id="casefeeedit-form">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Admin.Cases.Fee.Edit")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a href="@Url.Action("Edit", new { id = Model.CaseDetailId })">@T("Admin.CaseDetail.CaseDetails.backtocasedetail")</a>
+            </small>
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                        <input asp-for="Id" type="hidden" />
+                        <input asp-for="CaseDetailId" type="hidden" />
+                        <input asp-for="CaseDetailDownloadId" type="hidden" />
+                        <div class="row">
+                            <div class="col-md-8">
+                                @if (Model.CaseDetailDownloadId > 0)
+                                {
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="CaseDetailDownloadId" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <a href="@Url.Action("DownloadCaseDetailDocumentFile", new { id = Model.CaseDetailDownloadId })">@Model.DisplayName</a>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="Amount" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="form-text-row">@Model.Amount</div>
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="PayType" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="form-text-row">@Model.PayType</div>
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="StatusId" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <nop-select asp-for="StatusId" asp-items="Model.AvailableCaseFeeStatuses" />
+                                    </div>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-md-9 offset-md-3">
+                                        <br />
+                                        <button id="SaveNext" type="submit" name="save" class="btn btn-primary">
+                                            <i class="far fa-floppy-disk"></i>
+                                            @T("Common.Save")
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,58 @@
+﻿@model ContactInformationModel
+@using Nop.Web.Models.Cases
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("Account.ContactInformations.AddNew").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.ContactInformations })
+}
+<form asp-route="ContactInformationAdd" asp-route-caseDetailId="@Model.CaseDetailId" method="post">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Account.ContactInformations.AddNew")
+            @if (Model.CaseDetailId > 0)
+            {
+                <small>
+                    <i class="fa fa-arrow-circle-left"></i>
+                    <a asp-route="CaseDetailEdit" asp-route-caseDetailId="@Model.CaseDetailId">@T("CaseDetail.CaseDetails.BackToDetail")</a>
+                </small>
+            }
+            else
+            {
+                <small>
+                    <i class="fa fa-arrow-circle-left"></i>
+                    <a asp-route="ContactInformations">@T("Account.ContactInformations.BacktoList")</a>
+                </small>
+            }
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                        @{
+                            @await Html.PartialAsync("_CreateOrUpdateContactInformation", Model)
+                        }
+                        <div class="form-group row">
+                            <div class="col-md-8 offset-md-4">
+                                <br />
+                                <button type="submit" name="save" class="btn bg-blue">
+                                    <i class="far fa-floppy-disk"></i>
+                                    @T("Account.ContactInformations.Save")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

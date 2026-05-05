@@ -1,0 +1,66 @@
+﻿@model CaseDetailFeeModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.CaseFee.Options").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("CaseDetail.CaseDetails.CaseFee.Options")
+        <small>
+            <i class="fa fa-arrow-circle-left"></i>
+            <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
+        </small>
+    </h1>
+</div>
+
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+
+                            <div class="form-group row">
+                                <div class="col-md-9 offset-md-1">
+                                    <br />
+                                    <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.CaseDetailId, caseFeePayTypeId = (int)CaseFeePayType.PayOnline })" class="btn bg-blue">
+                                        <i class="fas fa-money-check-dollar"></i>
+                                        @T("CaseDetail.CaseDetails.CaseFee.Payonline")
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <div class="col-md-3" style="text-align:center">
+                                    <br />
+                                    <h3>OR</h3>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <div class="col-md-9 offset-md-1">
+                                    <br />
+                                    <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.CaseDetailId, caseFeePayTypeId = (int)CaseFeePayType.UploadProof })" class="btn bg-blue">
+                                        <i class="fas fa-file-circle-check"></i>
+                                        @T("CaseDetail.CaseDetails.CaseFee.UploodProof")
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

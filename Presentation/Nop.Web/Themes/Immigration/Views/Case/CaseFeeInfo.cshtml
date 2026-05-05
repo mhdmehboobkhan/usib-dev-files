@@ -1,0 +1,95 @@
+﻿@model CaseDetailFeeModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    //title
+    NopHtml.AddTitleParts(T("CaseDetail.CaseDetails.CaseFee").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("CaseDetail.CaseDetails.CaseFee")
+        <small>
+            <i class="fa fa-arrow-circle-left"></i>
+            <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
+        </small>
+    </h1>
+</div>
+
+<div class="content">
+    <div class="container-fluid form-horizontal">
+        <div class="cards-group">
+            <div class="card card-default card-search">
+                <div class="card-body">
+                    <div asp-validation-summary="ModelOnly" class="message-error"></div>
+                    <input asp-for="CaseDetailId" type="hidden" />
+                    <div class="row">
+                        <div class="col-md-7">
+                            <div class="form-group row">
+                                <div class="col-md-11 col-lg-offset-1">
+                                    <h3>DISCLAIMER</h3>
+                                    <p>USIB's Service Fee is @Model.RequiredPercentage% of the Bond Amount. It is up to the applicant to ensure this amount is paid in order for the application to start processing. There is also a @Model.FillingFee filing fee.</p>
+                                    <p>A user may upload a proof of payment. Details of your Bank accounts and ways to pay can be found under Resources.</p>
+                                    <p>The proof of payment must be received within 3 days of the application. Please feel free to use our secured "Pay Now" feature should you want to pay online.</p>
+                                    <p>By clicking Next you agree to USIB's Service Fee and understand the <a>Terms and Conditions</a>.</p>
+                                    <p>USIB Service fee : @Model.ServiceFee</p>
+                                    <p>Filing Fee       : @Model.FillingFee</p>
+                                    <p>======================</p>
+                                    <p><b>Total            : @Model.TotalFee</b></p>
+                                    <p>======================</p>
+                                </div>
+                            </div>
+
+                            <div class="form-group row">
+                                <div class="col-md-12 offset-md-3">
+                                    <a name="generatedocuments" href="@Url.RouteUrl("GenerateCaseDetailDocuments", new { id = Model.CaseDetailId })" class="btn btn-info">
+                                        <i class="fas fa-file-fragment"></i>
+                                        @T("CaseDetail.Documents.SignButton")
+                                    </a>
+                                </div>
+                            </div>
+                            @{
+                                if (!Model.HideCaseDetailFeeSection)
+                                {
+                                    if (!Model.ContactPerson && Model.BailAmount > 0 && Model.FeeStatusId != (int)CaseFeeStatus.Paid && Model.FeeStatusId != (int)CaseFeeStatus.Approved)
+                                    {
+                                        <div class="form-group row">
+                                            <div class="col-md-3">
+                                                <div class="label-wrapper"><label class="col-form-label" for="managefee">@T("CaseDetail.Fields.FeeAction.Pay")</label></div>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.CaseDetailId, caseFeePayTypeId = (int)CaseFeePayType.PayOnline })" class="btn bg-blue">
+                                                    <i class="fas fa-money-check-dollar"></i>
+                                                    @T("CaseDetail.CaseDetails.CaseFee.Payonline")
+                                                </a>
+                                                <a href="@Url.Action("CaseDetailFeeManage", "Case", new { caseDetailId = Model.CaseDetailId, caseFeePayTypeId = (int)CaseFeePayType.UploadProof })" class="btn bg-blue">
+                                                    <i class="fas fa-file-circle-check"></i>
+                                                    @T("CaseDetail.CaseDetails.CaseFee.UploodProof")
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            }
+
+                            @await Html.PartialAsync("_CaseDetailFee.Info", Model)
+                        </div>
+                        <div class="col-md-5">
+                            @{
+                                @await Component.InvokeAsync("CaseDetailSummaryPerStep", new { caseDetailId = Model.CaseDetailId, caseStep = (int)CaseStep.CollateralInfo })
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

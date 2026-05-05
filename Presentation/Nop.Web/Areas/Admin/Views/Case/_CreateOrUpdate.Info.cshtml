@@ -1,0 +1,335 @@
+﻿@model CaseDetailModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@using Nop.Core.Domain.Cases
+
+<div class="cards-group">
+
+    <div class="card card-default">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th colspan="2">
+                                <h4><b>@T("admin.casedetailinformation")</b></h4>
+                            </th>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.CaseNumber")</b></div>
+                            </td>
+                            <td>
+                                <nop-editor asp-for="CaseNumberDetail" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.Archived")</b></div>
+                            </td>
+                            <td>
+                                <nop-editor asp-for="Archived" asp-required="true" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.CaseStatus")</b></div>
+                            </td>
+                            <td>
+                                <nop-select asp-for="CaseStatusId" asp-items="Model.AvailableCaseStatuses" />
+                                <span asp-validation-for="CaseStatusId"></span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.Active")</b></div>
+                            </td>
+                            <td>
+                                <nop-editor asp-for="Active" />
+                                <span asp-validation-for="Active"></span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.ClosedOnUtc")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.ClosedOnUtc</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.CreatedOnUtc")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.CreatedOnUtc</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-4">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th colspan="2">
+                                <h4><b>@T("admin.defendantinformation")</b></h4>
+                            </th>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.FullName")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.FirstName @Model.DefendantInfo.LastName</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.Email")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.Email</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.Phone")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.Phone</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.BirthCountry")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.BirthCountryName</div>
+                            </td>
+                        </tr>
+                        @if (Model.DefendantInfo.ParseDateOfBirth().HasValue)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.DateOfBirth")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@(Model.DefendantInfo.ParseDateOfBirth().HasValue ? Model.DefendantInfo.ParseDateOfBirth().Value.ToString("MM/dd/yyyy") : "")</div>
+                                </td>
+                            </tr>
+                        }
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.Country")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.CountryName</div>
+                            </td>
+                        </tr>
+                        @if (!string.IsNullOrWhiteSpace(Model.DefendantInfo.DetnetionCenter))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.DetnetionCenter")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.DefendantInfo.DetnetionCenter</div>
+                                </td>
+                            </tr>
+                        }
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.StateProvince")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.StateProvinceName</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.StreetAddress")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.DefendantInfo.StreetAddress</div>
+                            </td>
+                        </tr>
+                        @if (!string.IsNullOrWhiteSpace(Model.DefendantInfo.City))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.City")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.DefendantInfo.City</div>
+                                </td>
+                            </tr>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.DefendantInfo.ZipPostalCode))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.DefendantInformation.Fields.ZipPostalCode")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.DefendantInfo.ZipPostalCode</div>
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                </div>
+
+                <div class="col-md-4">
+                    <table class="table table-striped table-bordered">
+                        <tr>
+                            <th colspan="2">
+                                <h4><b>@T("admin.BailBondInfo")</b></h4>
+                            </th>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.CollateralType")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.CollateralType</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.BailAmount")</b></div>
+                            </td>
+                            <td>
+                                <nop-editor asp-for="BailAmount" asp-required="true" />
+                                <span asp-validation-for="BailAmount"></span>
+                            </td>
+                        </tr>
+                        @if (Model.SelectedCollateralTypeIds.Contains((int)CollateralType.CreditCard))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.PaymentDetail.AuthorizedPaymentWithoutTax")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.PaymentDetail.AuthorizedPaymentWithoutTax</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.PaymentDetail.AuthorizedTransactionTax")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.PaymentDetail.AuthorizedTransactionTax</div>
+                                </td>
+                            </tr>
+                        }
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.PaymentDetail.AuthorizeAmount")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.PaymentDetail.AuthorizedPayment</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.Fee.TotalFee")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.CaseDetailFee.TotalFee</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.Fee.TotalFeePaid")</b></div>
+                            </td>
+                            <td>
+                                <div class="form-text-row">@Model.CaseDetailFee.TotalFeePaid</div>
+                            </td>
+                        </tr>
+                        @if (Model.SelectedCollateralTypeIds.Contains((int)CollateralType.Mortgage))
+                        {
+                            <tr>
+                                <th colspan="2">
+                                    <h4><b>@T("admin.MortgageDetail")</b></h4>
+                                </th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.StreetAddress")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.StreetAddress</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.State")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.StateName</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.City")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.City</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.County")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.County</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.ZipPostalCode")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.ZipPostalCode</div>
+                                </td>
+                            </tr>
+                            @* <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.NameOnMortgage")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.NameOnMortgage</div>
+                                </td>
+                            </tr> *@
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.CurrentBalance")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.CurrentBalanceValue</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.IndemnitorOne")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.IndemnitorOne</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="form-text-row"><b>@T("Admin.CaseDetail.Fields.MortgageDetail.IndemnitorTwo")</b></div>
+                                </td>
+                                <td>
+                                    <div class="form-text-row">@Model.MortgageDetail.IndemnitorTwo</div>
+                                </td>
+                            </tr>
+                        }
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_RecentNotes", Model)
+
+</div>

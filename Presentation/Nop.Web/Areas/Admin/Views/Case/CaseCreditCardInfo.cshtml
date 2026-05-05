@@ -1,0 +1,139 @@
+﻿@model CaseDetailCreditCardModel
+@using Nop.Web.Areas.Admin.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    var title = @T("CaseDetail.CaseDetails.CreditCardInfo.Payment").Value;
+    if (Model.AuthorizeTransactionId > 0)
+    {
+        title = @T("CaseDetail.CaseDetails.CreditCardInfo.ReAuthorize").Value;
+    }
+
+    //page title
+    ViewBag.PageTitle = title;
+    //active menu item (system name)
+    NopHtml.SetActiveMenuItemSystemName("Cases");
+}
+<form asp-controller="Case" asp-action="CaseCreditCardInfo" asp-route-caseDetailId="@Model.CaseDetailId" method="post" id="casecreditcardinfo-form">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @title
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a href="@Url.Action("Edit", new { id = Model.CaseDetailId })">@T("Admin.CaseDetail.CaseDetails.backtocasedetail")</a>
+            </small>
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div asp-validation-summary="All" class="message-error"></div>
+                        <input asp-for="CaseDetailId" type="hidden" />
+                        <input asp-for="BailAmount" type="hidden" />
+                        <input asp-for="AuthorizeTransactionId" type="hidden" />
+                        <input asp-for="MerchantAccountId" type="hidden" />
+                        <input asp-for="CardDetailId" type="hidden" />
+                        <input asp-for="AuthorizedCustomerId" type="hidden" />
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="form-group row">
+                                    <div class="col-md-3">
+                                        <nop-label asp-for="AuthorizeAmount" />
+                                    </div>
+                                    <div class="col-md-9">
+                                        <nop-editor asp-for="AuthorizeAmount" asp-render-form-control-class="true" />
+                                        <span asp-validation-for="AuthorizeAmount"></span>
+                                    </div>
+                                </div>
+                                @if (Model.PaymentViewComponentName != null)
+                                {
+                                    @await Component.InvokeAsync(Model.PaymentViewComponentName, new { merchantAccountId = Model.MerchantAccountId, 
+                                        caseDetailId = Model.CaseDetailId, authorizeTransactionId = Model.AuthorizeTransactionId, cardDetailId = Model.CardDetailId })
+                                }
+                                @if (Model.AuthorizeTransactionId > 0)
+                                {
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="AuthorizedTransactionTax" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.AuthorizedTransactionTax</div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-3">
+                                            <nop-label asp-for="AuthorizeAmountDetail" />
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="form-text-row">@Model.AuthorizeAmountDetail</div>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="form-group row">
+                                    <div class="col-md-9 offset-md-3">
+                                        <br />
+                                        @if (Model.AuthorizeTransactionId > 0)
+                                        {
+                                            <button type="submit" id="btn-submit" name="save" class="btn btn-primary">
+                                                <i class="fa fa-credit-card"></i>
+                                                @T("Common.ReAuthorize")
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" id="btn-submit" name="save" class="btn btn-primary">
+                                                <i class="fa fa-credit-card"></i>
+                                                @T("Common.Authorize")
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <br />
+                            <div class="col-md-12">
+                                <div class="card card-default">
+                                    <div class="card-header">
+                                        @T("Admin.Cases.transactions.previous")
+                                    </div>
+                                    <div class="card-body">
+                                        @await Html.PartialAsync("_ManageAuthorizations", Model.CaseNumber)
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        $('#btn-submit').on('click', function (e) {
+            e.preventDefault();
+            var cardNumber = $('#StoredCardId option:selected').html();
+            cardNumber = cardNumber.substring(cardNumber.length - 8);
+
+            var val = $('#StoredCardId option:selected').val();
+            if (val == '@(Guid.Empty.ToString())' || val == undefined || val == null) {
+                cardNumber = '****' + $('#CardNumber').val().substring($('#CardNumber').val().length - 4);
+            }
+
+            confirm('Are you sure you want to Authorize $' + $('#AuthorizeAmount').val()+' on Card ' + cardNumber+'? Note: You may only have one Authorize Amount per credit card', okResult, cancelResult);
+        });
+    });
+
+    function okResult(form) {
+        $('#casecreditcardinfo-form').submit();
+    }
+
+    function cancelResult() {
+        console.log('Pressed Cancel');
+    }
+
+</script>

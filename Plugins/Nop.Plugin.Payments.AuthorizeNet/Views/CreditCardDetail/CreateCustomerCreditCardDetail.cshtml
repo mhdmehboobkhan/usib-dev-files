@@ -1,0 +1,55 @@
+﻿@{
+    Layout = "_AdminCustomerLayout";
+    //page title
+    NopHtml.AddTitleParts(T("Account.CustomerCardDetail").Text);
+}
+@model Nop.Plugin.Payments.AuthorizeNet.Models.CustomerCardDetailModel
+@using Microsoft.AspNetCore.Razor.TagHelpers;
+
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = (int)AuthorizeNetPluginNavigationEnum.CustomerCreditCardDetailList })
+}
+<form asp-controller="CreditCardDetail" asp-action="CreateCustomerCreditCardDetail" method="post">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("Account.CustomerCardDetail")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a asp-route="Plugin.Payments.AuthorizeNet.CustomerCreditCardDetaillist">@T("Admin.Common.BacktoList")</a>
+            </small>
+        </h1>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="message-error"></div>
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default">
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(Model.Result))
+                        {
+                            if (Model.Successfull)
+                            {
+                                <p style="color:green">@Model.Result</p>
+                            }
+                            else
+                            {
+                                <p style="color:red">@Model.Result</p>
+                            }
+                        }
+                        @await Html.PartialAsync("~/Plugins/Payments.AuthorizeNet/Views/CreditCardDetail/_CreateOrUpdate.CustomerCardDetail.cshtml", Model)
+                        <div class="form-group row">
+                            <div class="col-md-8 offset-md-4">
+                                <button type="submit" name="save" class="btn bg-blue">
+                                    <i class="far fa-floppy-disk"></i>
+                                    @T("Admin.Common.Save")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
