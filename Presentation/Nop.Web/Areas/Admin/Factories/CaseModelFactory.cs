@@ -611,6 +611,7 @@ namespace Nop.Web.Areas.Admin.Factories
                         CasePaymentProofStatus = await _localizationService.GetLocalizedEnumAsync(paymentProof.CasePaymentProofStatus),
                         PaymentAmount = paymentProof.PaymentAmount,
                         PaymentAmountStr = await _priceFormatter.FormatPriceAsync(paymentProof.PaymentAmount, true, false),
+                        CaseDetailFeeId = paymentProof.CaseDetailFeeId
                     };
 
                     if (paymentProof.CaseDetailDownloadId > 0)

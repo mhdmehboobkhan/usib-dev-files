@@ -40,7 +40,7 @@
                                 </div>
                                 <div class="form-group row">
                                     <div class="col-md-3 offset-md-3">
-                                        <button type="submit" id="btn-submit" name="save" data-href="/Case/CaseDefendentInfo?caseDetailId=@Model.Id" class="btn bg-blue">
+                                        <button type="submit" id="btn-submit" name="save" data-href="@Url.RouteUrl("CaseDefendentInfo", new { caseDetailId = Model.Id })" class="btn bg-blue">
                                             <i class="far fa-floppy-disk"></i>
                                             @T("Common.SaveNext")
                                         </button>

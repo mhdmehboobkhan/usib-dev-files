@@ -5,29 +5,12 @@
     /// </summary>
     public enum CaseStep
     {
-        /// <summary>
-        /// CaseNumber
-        /// </summary>
         CaseNumber = 1,
-
-        /// <summary>
-        /// DefendentInfo
-        /// </summary>
         DefendentInfo = 2,
-
-        /// <summary>
-        /// BailBondInfo
-        /// </summary>
         BailBondInfo = 3,
-
-        /// <summary>
-        /// CollateralInfo
-        /// </summary>
-        CollateralInfo = 4,
-
-        /// <summary>
-        /// Summary
-        /// </summary>
-        Summary = 5
+        MortgageInfo = 4,
+        DocumentSigning = 5,
+        Payment = 6,
+        Summary = 7
     }
 }

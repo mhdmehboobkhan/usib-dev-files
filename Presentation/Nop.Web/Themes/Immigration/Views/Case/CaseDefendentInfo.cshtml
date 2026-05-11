@@ -19,7 +19,7 @@
             @T("CaseDetail.CaseDetails.DefendentInfo.AddNew")
             <small>
                 <i class="fa fa-arrow-circle-left"></i>
-                <a href="@Url.Action("CaseDetailAdd", "Case", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToCaseDetailAdd")</a>
+                <a href="@Url.RouteUrl("CaseDetailAdd", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToCaseDetailAdd")</a>
             </small>
         </h1>
     </div>

@@ -28,6 +28,11 @@ namespace Nop.Core.Domain.Cases
         public int CaseDetailDownloadId { get; set; }
 
         /// <summary>
+        /// Fee associated with this payment proof, if applicable (e.g. for payment plan or cashbond).
+        /// </summary>
+        public int CaseDetailFeeId { get; set; }
+
+        /// <summary>
         /// Gets or sets the Case payment proof type id
         /// </summary>
         public int CasePaymentProofTypeId { get; set; }

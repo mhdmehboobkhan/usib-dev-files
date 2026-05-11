@@ -979,6 +979,17 @@ namespace Nop.Web.Areas.Admin.Controllers
                     await _caseService.InsertCaseDetailNote(caseDetailNote);
                 }
 
+                if (previousStatusId != (int)CaseFeeStatus.Approved && 
+                    caseDetailFee.CaseFeeStatusId == (int)CaseFeeStatus.Approved)
+                {
+                    var linkedProof = await _caseService.GetCaseDetailPaymentProofByFeeIdAsync(caseDetailFee.Id);
+                    if (linkedProof != null)
+                    {
+                        linkedProof.CasePaymentProofStatusId = (int)CasePaymentProofStatus.Approved;
+                        await _caseService.UpdateCaseDetailPaymentProof(linkedProof);
+                    }
+                }
+
                 _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("Admin.Cases.Fee.Updated"));
 
                 return RedirectToAction("Edit", new { id = caseDetail.Id });

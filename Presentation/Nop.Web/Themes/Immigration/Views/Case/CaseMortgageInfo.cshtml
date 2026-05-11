@@ -19,9 +19,9 @@
             @T("CaseDetail.CaseDetails.MortgageDetail.AddNew")
             <small>
                 <i class="fa fa-arrow-circle-left"></i>
-                @if (Model.ExistingCaseStepId < (int)CaseStep.CollateralInfo)
+                @if (Model.ExistingCaseStepId < (int)CaseStep.Payment)
                 {
-                    <a href="@Url.Action("CaseBailBondInfo", "Case", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToBailBondInfo")</a>
+                    <a href="@Url.RouteUrl("CaseBailBondInfo", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToBailBondInfo")</a>
                 }
                 else
                 {

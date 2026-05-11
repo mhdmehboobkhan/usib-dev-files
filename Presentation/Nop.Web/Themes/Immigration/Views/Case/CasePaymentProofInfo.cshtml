@@ -10,7 +10,7 @@
     NopHtml.AppendPageCssClassParts("html-case-edit-page");
 }
 @section left
-    {
+{
     @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
 }
 <form asp-route="CasePaymentProofInfo" asp-route-caseDetailId="@Model.CaseDetailId" method="post" enctype="multipart/form-data">
@@ -19,14 +19,7 @@
             @T("CaseDetail.CaseDetails.CasePaymentProofInfo")
             <small>
                 <i class="fa fa-arrow-circle-left"></i>
-                @if (Model.ExistingCaseStepId < (int)CaseStep.CollateralInfo)
-                {
-                    <a href="@Url.Action("CaseBailBondInfo", "Case", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToBailBondInfo")</a>
-                }
-                else
-                {
-                    <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
-                }
+                <a href="@Url.RouteUrl("CaseDetailEdit", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.backtocasedetail")</a>
             </small>
         </h1>
     </div>

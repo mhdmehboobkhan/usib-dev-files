@@ -1,0 +1,156 @@
+@model CaseDocumentSigningModel
+@using Nop.Web.Models.Cases
+@using Nop.Core.Domain.Cases
+
+@{
+    Layout = "_AdminCustomerLayout";
+
+    NopHtml.AddTitleParts(T("CaseDetail.DocumentSigning.Title").Text);
+    NopHtml.AppendPageCssClassParts("html-case-edit-page");
+}
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = CustomerNavigationEnum.CaseDetails })
+}
+
+<form asp-route="CaseDocumentSigning" asp-route-caseDetailId="@Model.CaseDetailId" method="post">
+    <div class="content-header clearfix">
+        <h1 class="float-left">
+            @T("CaseDetail.DocumentSigning.Title")
+            <small>
+                <i class="fa fa-arrow-circle-left"></i>
+                <a href="@Url.RouteUrl("CaseBailBondInfo", new { caseDetailId = Model.CaseDetailId })">@T("CaseDetail.CaseDetails.BackToBailBondInfo")</a>
+            </small>
+        </h1>
+    </div>
+
+    <div class="content">
+        <div class="container-fluid form-horizontal">
+            <div asp-validation-summary="ModelOnly" class="message-error"></div>
+            <input asp-for="CaseDetailId" type="hidden" />
+            <input asp-for="CaseStepId" type="hidden" />
+
+            @* System-generated documents for signing *@
+            @if (Model.SystemDocuments.Any())
+            {
+                <div class="card card-default">
+                    <div class="card-header">
+                        @T("CaseDetail.DocumentSigning.DocumentsToSign")
+                    </div>
+                    <div class="card-body">
+                        <p>@T("CaseDetail.DocumentSigning.Instructions")</p>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>@T("CaseDetail.DocumentSigning.DocumentName")</th>
+                                    <th>@T("CaseDetail.DocumentSigning.Status")</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var doc in Model.SystemDocuments)
+                                {
+                                    <tr>
+                                        <td>@doc.Displayname</td>
+                                        <td>
+                                            @if (doc.DocuSignStatusId > 0)
+                                            {
+                                                var badgeClass = doc.DocuSignStatusId == (int)DocuSignEnvelopeStatus.Completed
+                                                ? "badge-success"
+                                                : "badge-warning";
+                                                <span class="badge @badgeClass">@doc.DocuSignStatus</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-secondary">
+                                                    @T("CaseDetail.DocumentSigning.NotSentYet")
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(doc.DocuSignViewUrl) &&
+                                                                                doc.DocuSignStatusId != (int)DocuSignEnvelopeStatus.Completed)
+                                            {
+                                                <a href="@doc.DocuSignViewUrl" class="btn btn-sm bg-blue">
+                                                    <i class="fas fa-pen"></i>
+                                                    @T("CaseDetail.DocumentSigning.SignNow")
+                                                </a>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            @* Customer ID / document upload *@
+            <div class="card card-default">
+                <div class="card-header">
+                    @T("CaseDetail.DocumentSigning.UploadId")
+                </div>
+                <div class="card-body">
+                    <p>@T("CaseDetail.DocumentSigning.UploadIdInstructions")</p>
+
+                    @* Existing uploaded documents *@
+                    @if (Model.CustomerDocuments.Any())
+                    {
+                        <ul class="list-group mb-3">
+                            @foreach (var doc in Model.CustomerDocuments)
+                            {
+                                <li class="list-group-item">
+                                    <i class="fas fa-file"></i> @doc.Displayname
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @* Upload control — posts to existing CaseDetailDocumentAdd action *@
+                    <div id="document-upload-area">
+                        <input type="file" id="customer-document-file" class="form-control" />
+                        <button type="button" id="btn-upload-document" class="btn bg-blue mt-2">
+                            <i class="fas fa-upload"></i>
+                            @T("CaseDetail.DocumentSigning.Upload")
+                        </button>
+                        <button type="submit" class="btn bg-blue mt-2">
+                            <i class="fas fa-arrow-right"></i>
+                            @T("Common.Next")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    $(document).ready(function () {
+        $('#btn-upload-document').on('click', function () {
+            var file = $('#customer-document-file')[0].files[0];
+            if (!file) {
+                alert('@T("Common.FileMissing").Text');
+                return;
+            }
+
+            var formData = new FormData();
+            formData.append('file', file);
+            formData.append('CaseDetailId', '@Model.CaseDetailId');
+            formData.append('DocumentUploadTypeId', '1'); // CustomerUploaded
+            formData.append('__RequestVerificationToken', $('input[name=__RequestVerificationToken]').val());
+
+            $.ajax({
+                url: '@Url.Action("CaseDetailDocumentAdd", "Case")',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (result) {
+                    if (result.Result) {
+                        location.reload();
+                    }
+                }
+            });
+        });
+    });
+</script>

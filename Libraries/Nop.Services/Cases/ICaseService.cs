@@ -391,6 +391,13 @@ namespace Nop.Services.Cases
         Task<CaseDetailPaymentProof> GetCaseDetailPaymentProofByDownloadId(int caseDetailDownloadId);
 
         /// <summary>
+        /// Gets a case detail payment proof linked with fee
+        /// </summary>
+        /// <param name="caseDetailFeeId">Case detail fee identifier</param>
+        /// <returns>Case detail payment proof</returns>
+        Task<CaseDetailPaymentProof> GetCaseDetailPaymentProofByFeeIdAsync(int caseDetailFeeId);
+
+        /// <summary>
         /// Inserts a payment proof detail
         /// </summary>
         /// <param name="mortgageDetail">Payment proof detail</param>

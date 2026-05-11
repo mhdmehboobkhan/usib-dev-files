@@ -130,7 +130,7 @@ namespace Nop.Web.Factories
             model.FeeStatusId = (int)overallStatus;
             model.FeeStatus = await _localizationService.GetLocalizedEnumAsync(overallStatus, null);
         }
-
+        
         #endregion
 
         #region Methods
@@ -712,6 +712,7 @@ namespace Nop.Web.Factories
                         CasePaymentProofStatus = await _localizationService.GetLocalizedEnumAsync(paymentProof.CasePaymentProofStatus),
                         PaymentAmount = paymentProof.PaymentAmount,
                         PaymentAmountStr = await _priceFormatter.FormatPriceAsync(paymentProof.PaymentAmount, true, false),
+                        CaseDetailFeeId = paymentProof.CaseDetailFeeId
                     };
 
                     if (paymentProof.CaseDetailDownloadId > 0)
@@ -747,14 +748,30 @@ namespace Nop.Web.Factories
                 throw new ArgumentNullException("model");
 
             var currentCustomer = await _workContext.GetCurrentCustomerAsync();
-            if (caseDetail != null && caseDetail.BailAmount > 0)
+            if (caseDetail != null)
             {
                 model.CaseDetailId = caseDetail.Id;
                 model.CustomerId = caseDetail.CustomerId;
+                model.CaseStepId = caseDetail.CaseStepId;
                 model.BailAmount = caseDetail.BailAmount;
+                model.BailAmountVal = await _priceFormatter.FormatPriceAsync(caseDetail.BailAmount); ;
                 
                 var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
-                model.HideCaseDetailFeeSection = caseDetail.IsCashBondOrPaymentPlanOnly(caseCollateralTypes);
+                model.IsCashBondOrPaymentPlanOnly  = caseDetail.IsCashBondOrPaymentPlanOnly(caseCollateralTypes);
+                model.HideCaseDetailFeeSection = model.IsCashBondOrPaymentPlanOnly;
+
+                // Dynamic title (8.2)
+                var hasCashBond = caseCollateralTypes.Any(ct => ct.CollateralTypeId == (int)CollateralType.CashBond);
+                var hasPaymentPlan = caseCollateralTypes.Any(ct => ct.CollateralTypeId == (int)CollateralType.PaymentPlan);
+
+                if (hasCashBond && hasPaymentPlan)
+                    model.PageTitle = await _localizationService.GetResourceAsync("CaseDetail.Payment.Title.PaymentDetails");
+                else if (hasCashBond)
+                    model.PageTitle = await _localizationService.GetResourceAsync("CaseDetail.Payment.Title.BondPaymentDetails");
+                else if (hasPaymentPlan)
+                    model.PageTitle = await _localizationService.GetResourceAsync("CaseDetail.Payment.Title.PaymentDetails");
+                else
+                    model.PageTitle = await _localizationService.GetResourceAsync("CaseDetail.Payment.Title.USIBServiceFee");
 
                 if (currentCustomer.Id != caseDetail.CustomerId && currentCustomer.IsContactPersonAccount)
                 {
@@ -791,37 +808,47 @@ namespace Nop.Web.Factories
                     model.FeeList.Add(row);
                 }
 
+                model.FillingFee = await _priceFormatter.FormatPriceAsync(_caseSettings.CaseFillingFee);
+                var fillingFeeDue = 0;
+                if (allFees.HasActiveFilingFee())
+                    fillingFeeDue = Math.Max(0, _caseSettings.CaseFillingFee - allFees.GetPaidCaseFilingFee());
+                else
+                    fillingFeeDue = _caseSettings.CaseFillingFee;
+
                 var requiredPercentage = await _caseService.CaseServiceFeePercentage(caseDetail);
                 model.RequiredPercentage = requiredPercentage;
 
-                var totalRequiredServiceFee = CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage);
+                // Total required service fee based on percentage + any pending filling fee
+                var totalRequiredServiceFee = CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage) + fillingFeeDue;
                 var totalPaidServiceFee = allFees.GetPaidServiceFeeAmount();
                 var remainingServiceFee = Math.Max(0, totalRequiredServiceFee - totalPaidServiceFee);
 
-                model.HasPendingRemainingFee = remainingServiceFee > 0;
-                model.RemainingServiceFee = await _priceFormatter.FormatPriceAsync(remainingServiceFee);
-
-                model.ServiceFee = await _priceFormatter.FormatPriceAsync(CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage));
-                model.TotalFee = await _priceFormatter.FormatPriceAsync(_caseSettings.CaseFillingFee + CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage));
-                model.TotalFeePaid = await _priceFormatter.FormatPriceAsync(allFees.GetTotalPaidServiceFeeAmount());
-
-                // Add pending row if remaining fee is due
-                if (remainingServiceFee > 0)
+                // For cash bond or payment plan, also consider bail amount when calculating pending amount and status
+                var paidBailAmount = 0m;
+                var remainingBailAmount = 0m;
+                if (model.IsCashBondOrPaymentPlanOnly)
                 {
-                    model.FillingFee = await _priceFormatter.FormatPriceAsync(_caseSettings.CaseFillingFee);
+                    var paymentOverview = await _caseService.GetCaseDetailPaymentOverview(caseDetail.Id);
+                    paidBailAmount = paymentOverview?.TotalProofAmount ?? 0;
+                    remainingBailAmount = Math.Max(0, caseDetail.BailAmount - paidBailAmount);
+                }
 
-                    var fillingFeeDue = 0;
-                    if (allFees.HasActiveFilingFee())
-                    {
-                        fillingFeeDue = Math.Max(0, _caseSettings.CaseFillingFee - allFees.GetPaidCaseFilingFee());
-                    }
-                    else
-                    {
-                        fillingFeeDue = _caseSettings.CaseFillingFee;
-                    }
-                    var displayRemaining = remainingServiceFee + fillingFeeDue;
+                // Calculate remaining fee, status and total amounts
+                model.HasPendingRemainingFee = remainingServiceFee > 0 || remainingBailAmount > 0;
+                model.RemainingServiceFee = await _priceFormatter.FormatPriceAsync(remainingServiceFee + remainingBailAmount);
+                model.ServiceFee = await _priceFormatter.FormatPriceAsync(totalRequiredServiceFee);
+
+                var totalFee = totalRequiredServiceFee + (model.IsCashBondOrPaymentPlanOnly ? caseDetail.BailAmount : 0);
+                model.TotalFee = await _priceFormatter.FormatPriceAsync(totalFee);
+
+                var totalFeePaid = allFees.GetTotalPaidServiceFeeAmount() + paidBailAmount;
+                model.TotalFeePaid = await _priceFormatter.FormatPriceAsync(totalFeePaid);
+
+                // If there is remaining fee, show it as pending
+                if (remainingServiceFee > 0 || remainingBailAmount > 0)
+                {
+                    var displayRemaining = remainingServiceFee + remainingBailAmount;
                     model.FeeAmount = displayRemaining;
-
                     model.FeeList.Add(new CaseDetailFeeMainModel
                     {
                         Amount = await _priceFormatter.FormatPriceAsync(displayRemaining),
@@ -829,10 +856,6 @@ namespace Nop.Web.Factories
                         FeeStatusColor = CaseFeeStatus.Pending.GetFeeStatusColorClass(),
                         PayType = string.Empty
                     });
-                }
-                else
-                {
-                    model.FillingFee = await _priceFormatter.FormatPriceAsync(allFees.GetPaidCaseFilingFee());
                 }
 
                 // Status display — based on latest record
@@ -850,7 +873,7 @@ namespace Nop.Web.Factories
                 await _baseAdminModelFactory.PrepareCaseFeePayType(model.AvailableCaseFeePayTypes);
             }
         }
-
+        
         /// <summary>
         /// Prepare the Contact person informations list model
         /// </summary>
@@ -1009,6 +1032,89 @@ namespace Nop.Web.Factories
             };
 
             return model;
+        }
+        
+        public virtual async Task PrepareCaseDocumentSigningModel(CaseDocumentSigningModel model, CaseDetail caseDetail)
+        {
+            if (model == null) throw new ArgumentNullException(nameof(model));
+            if (caseDetail == null) throw new ArgumentNullException(nameof(caseDetail));
+
+            model.Id = caseDetail.Id;
+            model.CaseDetailId = caseDetail.Id;
+
+            var returnUrl = await _urlService.BuildUrlAsync(Core.Http.NopRouteNames.General.CUSTOMER_CASEDOCUMENTSIGNING,
+                new { caseDetailId = caseDetail.Id });
+
+            // System-generated documents
+            var systemDocs = await _caseService.GetAllCaseDetailDownloads(
+                caseDetailId: caseDetail.Id,
+                documentTypes: new[] { (int)DocumentUploadType.SystemGenerated });
+
+            foreach (var doc in systemDocs)
+            {
+                var download = await _downloadService.GetDownloadByIdAsync(doc.DownloadId);
+
+                var docModel = new CaseDetailDocumentModel
+                {
+                    Id = doc.Id,
+                    CaseDetailId = doc.CaseDetailId,
+                    Displayname = string.IsNullOrEmpty(doc.Displayname) ? download.Filename : doc.Displayname,
+                    DocumentUploadTypeId = doc.DocumentUploadTypeId
+                };
+
+                var envelope = await _docuSignService.GetEnvelopeByCaseDetailDownloadIdAsync(doc.Id);
+                if (envelope != null)
+                {
+                    docModel.DocuSignViewUrl = await _docuSignService
+                        .GetRecipientViewUrlAsync(envelope.Id, returnUrl);
+                    docModel.DocuSignStatusId = envelope.EnvelopeStatusId;
+                    docModel.DocuSignStatus = await _localizationService
+                        .GetLocalizedEnumAsync((DocuSignEnvelopeStatus)envelope.EnvelopeStatusId);
+                }
+
+                model.SystemDocuments.Add(docModel);
+            }
+
+            // Customer-uploaded documents
+            var customerDocs = await _caseService.GetAllCaseDetailDownloads(
+                caseDetailId: caseDetail.Id,
+                documentTypes: new[] { (int)DocumentUploadType.CustomerUploaded });
+
+            foreach (var doc in customerDocs)
+            {
+                var download = await _downloadService.GetDownloadByIdAsync(doc.DownloadId);
+                model.CustomerDocuments.Add(new CaseDetailDocumentModel
+                {
+                    Id = doc.Id,
+                    CaseDetailId = doc.CaseDetailId,
+                    Displayname = string.IsNullOrEmpty(doc.Displayname) ? download.Filename : doc.Displayname,
+                    DocumentUploadTypeId = doc.DocumentUploadTypeId
+                });
+            }
+
+            model.AllDocumentsSigned = await AllRequiredDocumentsSignedAsync(caseDetail.Id);
+        }
+
+        public virtual async Task<bool> AllRequiredDocumentsSignedAsync(int caseDetailId)
+        {
+            var downloads = await _caseService.GetAllCaseDetailDownloads(
+                caseDetailId: caseDetailId,
+                documentTypes: new[] { (int)DocumentUploadType.SystemGenerated });
+
+            if (downloads == null || !downloads.Any())
+                return true;
+
+            foreach (var download in downloads)
+            {
+                var envelope = await _docuSignService.GetEnvelopeByCaseDetailDownloadIdAsync(download.Id);
+                if (envelope == null)
+                    continue; // no envelope = not sent for signing yet, skip
+
+                if (envelope.EnvelopeStatus != DocuSignEnvelopeStatus.Completed)
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>

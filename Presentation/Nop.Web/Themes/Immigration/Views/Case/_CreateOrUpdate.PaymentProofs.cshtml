@@ -91,7 +91,7 @@
                             width: 200,
                             headerAttributes: { style: "text-align:center" },
                             attributes: { style: "text-align:center" },
-                            template: '# if(CasePaymentProofStatusId == @((int)CasePaymentProofStatus.Pending) || CasePaymentProofStatusId == @((int)CasePaymentProofStatus.UnderReview)) {# <a class="btn btn-default" href="@Url.Content("~/case/casepaymentproofinfo/")?CaseDetailId=#=CaseDetailId#&paymentProofId=#=Id#"><i class="fa fa-pencil"></i>@T("Common.Edit")</a> #} #'
+                            template: '# if(!IsManagedByFee && (CasePaymentProofStatusId == @((int)CasePaymentProofStatus.Pending) || CasePaymentProofStatusId == @((int)CasePaymentProofStatus.UnderReview))) {# <a class="btn btn-default" href="@Url.Content("~/case/casepaymentproofinfo/")#=CaseDetailId#?paymentProofId=#=Id#"><i class="fa fa-pencil"></i>@T("Common.Edit")</a> #} #'
                         }
                     ]
                 });

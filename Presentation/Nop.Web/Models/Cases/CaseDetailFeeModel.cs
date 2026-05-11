@@ -14,10 +14,17 @@ namespace Nop.Web.Models.Cases
 
         public int CustomerId { get; set; }
         public int CaseDetailId { get; set; }
+        public int CaseStepId { get; set; }
 
+        public bool IsCashBondOrPaymentPlanOnly { get; set; }
         public bool HideCaseDetailFeeSection { get; set; }
 
+        // Dynamic page title based on collateral type
+        public string PageTitle { get; set; }
+
+        [NopResourceDisplayName("CaseDetail.Fields.BailAmount")]
         public decimal BailAmount { get; set; }
+        public string BailAmountVal { get; set; }
 
         [NopResourceDisplayName("CaseDetail.Fields.FeeAmount")]
         public decimal FeeAmount { get; set; }

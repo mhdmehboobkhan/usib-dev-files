@@ -35,6 +35,9 @@ namespace Nop.Web.Models.Cases
         public int CasePaymentProofStatusId { get; set; }
         public string CasePaymentProofStatus { get; set; }
 
+        public int? CaseDetailFeeId { get; set; }
+        public bool IsManagedByFee => CaseDetailFeeId.HasValue && CaseDetailFeeId > 0;
+
         /// <summary>
         /// It represents the current case step id which is going to save in the database after submit the form
         /// </summary>

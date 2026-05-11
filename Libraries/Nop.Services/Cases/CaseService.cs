@@ -1048,6 +1048,20 @@ namespace Nop.Services.Cases
         }
 
         /// <summary>
+        /// Gets a case detail payment proof linked with fee
+        /// </summary>
+        /// <param name="caseDetailFeeId">Case detail fee identifier</param>
+        /// <returns>Case detail payment proof</returns>
+        public virtual async Task<CaseDetailPaymentProof> GetCaseDetailPaymentProofByFeeIdAsync(int caseDetailFeeId)
+        {
+            var query = from cp in _caseDetailPaymentProofRepository.Table
+                        where cp.CaseDetailFeeId == caseDetailFeeId
+                        select cp;
+
+            return await query.FirstOrDefaultAsync();
+        }
+
+        /// <summary>
         /// Inserts a payment proof detail
         /// </summary>
         /// <param name="mortgageDetail">Payment proof detail</param>

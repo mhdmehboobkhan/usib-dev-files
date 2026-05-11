@@ -101,6 +101,10 @@ namespace Nop.Web.Factories
         /// <returns>Case detail documents list model</returns>
         Task<CaseDetailDocumentListModel> PrepareCaseDetailDocumentsListModel(CaseDetailDocumentSearchModel searchModel);
 
+        Task PrepareCaseDocumentSigningModel(CaseDocumentSigningModel model, CaseDetail caseDetail);
+
+        Task<bool> AllRequiredDocumentsSignedAsync(int caseDetailId);
+
         /// <summary>
         /// Prepare paged case detail notes list model
         /// </summary>

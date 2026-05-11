@@ -111,7 +111,7 @@ namespace Nop.Web.Controllers
 
         #region Utilities
 
-        protected virtual async Task<IActionResult> RedirectByCaseStepAsync(CaseDetail caseDetail)
+        protected virtual async Task<IActionResult> RedirectByCaseStepAsync(CaseDetail caseDetail, bool fromCaseDetailEdit = false)
         {
             if (caseDetail == null)
                 throw new ArgumentNullException(nameof(caseDetail));
@@ -129,25 +129,68 @@ namespace Nop.Web.Controllers
                 case CaseStep.DefendentInfo:
                     return RedirectToRoute("CaseBailBondInfo", new { caseDetailId });
 
-                //case CaseStep.BailBondInfo:
-                //    {
-                //        //var caseFeeExists = await _caseService.GetCaseDetailFeeByCaseDetailId(caseDetail.Id);
-                //        //if (caseFeeExists == null)
-                //        //    return RedirectToRoute("CaseFeeInfo", new { caseDetailId = caseDetail.Id });
-                //        //else
-                //        //{
-                //        //    var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetailId);
-                //        //    if (caseDetail.IsCreditCardCollateralType(caseCollateralTypes))
-                //        //        return RedirectToRoute("CaseCreditCardInfo", new { caseDetailId });
-                //        //    else if (caseDetail.IsMortgageCollateralType(caseCollateralTypes))
-                //        //        return RedirectToRoute("CaseMortgageInfo", new { caseDetailId });
-                //        //    else
-                //        //        // Default for other types
-                //        //        return RedirectToRoute("CasePaymentProofInfo", new { caseDetailId });
-                //        //}
-                //    }
+                case CaseStep.BailBondInfo:
+                    {
+                        var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetailId);
+                        if (caseDetail.IsMortgageCollateralType(caseCollateralTypes))
+                            return RedirectToRoute("CaseMortgageInfo", new { caseDetailId });
+
+                        return RedirectToRoute("CaseDocumentSigning", new { caseDetailId });
+                    }
+
+                case CaseStep.MortgageInfo:
+                    return RedirectToRoute("CaseDocumentSigning", new { caseDetailId });
+
+                case CaseStep.DocumentSigning:
+                    {
+                        var allSigned = await _caseModelFactory.AllRequiredDocumentsSignedAsync(caseDetailId);
+                        if (allSigned)
+                            return RedirectToRoute("CaseFeeInfo", new { caseDetailId });
+
+                        return RedirectToRoute("CaseDocumentSigning", new { caseDetailId });
+                    }
+
+                case CaseStep.Payment:
+                    {
+                        var allFees = await _caseService.GetAllCaseDetailFees(caseDetailId: caseDetailId);
+
+                        var feeSubmitted = allFees.Any(f =>
+                            f.CaseFeeStatusId == (int)CaseFeeStatus.UnderReview ||
+                            f.CaseFeeStatusId == (int)CaseFeeStatus.Paid);
+
+                        if (!feeSubmitted)
+                            return RedirectToRoute("CaseFeeInfo", new { caseDetailId });
+
+                        // For CashBond/PaymentPlan: full amount (fee + bail) must be submitted via fee
+                        var caseCollateralTypes = await _caseService
+                            .GetCaseDetailCollateralTypesByCaseDetailId(caseDetailId);
+
+                        if (caseDetail.IsCashBondOrPaymentPlanOnly(caseCollateralTypes))
+                        {
+                            var paymentOverview = await _caseService.GetCaseDetailPaymentOverview(caseDetailId);
+                            var paidBailAmount = paymentOverview?.TotalProofAmount ?? 0;
+                            var remainingBailAmount = Math.Max(0, caseDetail.BailAmount - paidBailAmount);
+
+                            var requiredPercentage = await _caseService.CaseServiceFeePercentage(caseDetail);
+                            var totalRequiredServiceFee = CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage);
+                            var totalPaidServiceFee = allFees.GetPaidServiceFeeAmount();
+                            var remainingServiceFee = Math.Max(0, totalRequiredServiceFee - totalPaidServiceFee);
+
+                            if (remainingServiceFee > 0 || remainingBailAmount > 0)
+                                return RedirectToRoute("CaseFeeInfo", new { caseDetailId });
+                        }
+
+                        if (fromCaseDetailEdit)
+                            return new EmptyResult();
+
+                        return RedirectToRoute("CaseDetailEdit", new { caseDetailId });
+                    }
+
                 default:
-                    return new EmptyResult(); // ✅ No redirect, no crash
+                    if (fromCaseDetailEdit)
+                        return new EmptyResult();
+
+                    return RedirectToRoute("CaseDetailEdit", new { caseDetailId });
             }
         }
 
@@ -254,14 +297,19 @@ namespace Nop.Web.Controllers
 
         protected virtual async Task SaveCollateralTypeMappings(CaseDetail caseDetail, CaseDetailBailBondModel model)
         {
-            var existingCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
+            var existingCollateralTypes = await _caseService
+                .GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
 
-            //delete collateral types
-            foreach (var existingCollateralType in existingCollateralTypes)
-                if (!model.SelectedCollateralTypeIds.Contains(existingCollateralType.CollateralTypeId))
-                    await _caseService.DeleteCaseDetailCollateralType(existingCollateralType);
+            var allFees = await _caseService.GetAllCaseDetailFees(caseDetailId: caseDetail.Id);
+            var hasPaidFee = allFees.Any(f => f.CaseFeeStatusId == (int)CaseFeeStatus.Paid);
 
-            //add collateral types
+            if (!hasPaidFee)
+            {
+                foreach (var existingCollateralType in existingCollateralTypes)
+                    if (!model.SelectedCollateralTypeIds.Contains(existingCollateralType.CollateralTypeId))
+                        await _caseService.DeleteCaseDetailCollateralType(existingCollateralType);
+            }
+
             foreach (var collateralTypeId in model.SelectedCollateralTypeIds)
             {
                 if (_caseService.FindCaseDetailCollateralType(existingCollateralTypes, caseDetail.Id, collateralTypeId) == null)
@@ -269,8 +317,84 @@ namespace Nop.Web.Controllers
                     await _caseService.InsertCaseDetailCollateralType(new CaseDetailCollateralType
                     {
                         CaseDetailId = caseDetail.Id,
-                        CollateralTypeId = collateralTypeId,
+                        CollateralTypeId = collateralTypeId
                     });
+                }
+            }
+        }
+
+        protected virtual async Task GenerateCaseDetailDocumentsByTemplates(CaseDetail caseDetail)
+        {
+            var currentCustomer = await _workContext.GetCurrentCustomerAsync();
+            var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
+
+            //defendant information
+            var stateId = 0;
+            if (caseDetail.IsMortgageCollateralType(caseCollateralTypes)) // as per client he said we will use mortgage state
+            {
+                var mortgageDetail = await _caseService.GetMortgageDetailByCaseDetailId(caseDetail.Id);
+                if (mortgageDetail != null)
+                {
+                    stateId = mortgageDetail.StateId;
+                }
+            }
+
+            var documentTypeIds = caseDetail.GetDocumentTypesByCaseCollateralTypes(caseCollateralTypes);
+            var caseTemplates = await _caseTemplateService.GetAllCaseTemplatesForGenerate(stateId: stateId,
+                documentTypeIds: documentTypeIds,
+                isActive: true);
+
+            var documentUploadType = new List<int>() { (int)DocumentUploadType.SystemGenerated };
+            var existingDocuments = await _caseService.GetAllCaseDetailDownloads(caseDetailId: caseDetail.Id, documentTypes: documentUploadType.ToArray());
+
+            foreach (var template in caseTemplates)
+            {
+                var templateBody = await _caseTemplateService.MapDataWithVariablesOfCaseTemplate(template, caseDetail);
+                var pdfBytes = await _pdfService.HtmlToBytesForPDFUsingItextSharp(templateBody, (await _storeContext.GetCurrentStoreAsync()).Id);
+
+                try
+                {
+                    if (pdfBytes.Length > 0)
+                    {
+                        var caseDetailDownload = existingDocuments.Where(x => x.TemplateId == template.Id).FirstOrDefault();
+                        if (caseDetailDownload != null)
+                        {
+                            var download = await _downloadService.GetDownloadByIdAsync(caseDetailDownload.DownloadId);
+                            caseDetailDownload.Displayname = template.Name;
+                            await _downloadService.SaveCaseDetailDocument(currentCustomer, download.DownloadGuid, pdfBytes, "application/pdf", ".pdf");
+
+                            await _caseService.UpdateCaseDetailDownload(caseDetailDownload);
+                        }
+                        else
+                        {
+                            var model = new CaseDetailDocumentModel()
+                            {
+                                Displayname = template.Name,
+                                Accept = true,
+                                TemplateId = template.Id,
+                                DocumentUploadTypeId = (int)DocumentUploadType.SystemGenerated
+                            };
+
+                            caseDetailDownload = await SaveCaseDetailDownload(caseDetail, model, pdfBytes, "application/pdf", template.Name, ".pdf");
+
+                            if (caseDetailDownload != null && template.IsRequiresSignature && _docuSignSettings.Enabled && _docuSignSettings.AutoSendAfterGeneration)
+                            {
+                                // Send to DocuSign
+                                var docuSignEnvelope = await _docuSignService.SendDocumentForSigningAsync(caseDetailDownload,
+                                    currentCustomer,
+                                    _docuSignSettings.ReturnUrl);
+                                if (docuSignEnvelope != null)
+                                {
+                                    await _workflowMessageService.SendDocuSignSigningEmailToCustomerMessage(currentCustomer,
+                                        caseDetail, caseDetailDownload, docuSignEnvelope, (await _workContext.GetWorkingLanguageAsync()).Id);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    await _logger.ErrorAsync($"Exception occurred during PDF generation for case detail id: {caseDetail.Id}, template id: {template.Id}", ex);
                 }
             }
         }
@@ -381,7 +505,7 @@ namespace Nop.Web.Controllers
                 {
                     caseDetail = new CaseDetail()
                     {
-                        CaseStepId = model.CaseStepId,
+                        CaseStepId = (int)CaseStep.CaseNumber,
                         CustomerId = applicant.Id,
                         CaseNumberDetail = model.CaseNumberDetail,
                         CaseNumber = model.CaseNumberDetail.Replace("-", ""),
@@ -597,7 +721,7 @@ namespace Nop.Web.Controllers
                     }
 
                     // saving case step
-                    caseDetail.CaseStepId = model.CaseStepId;
+                    caseDetail.CaseStepId = (int)CaseStep.DefendentInfo;
                     await _caseService.UpdateCaseDetail(caseDetail);
                 }
                 else
@@ -674,7 +798,7 @@ namespace Nop.Web.Controllers
                         await _caseService.InsertDefendantCase(defendantCase);
 
                         // saving case step
-                        caseDetail.CaseStepId = model.CaseStepId;
+                        caseDetail.CaseStepId = (int)CaseStep.DefendentInfo;
                         await _caseService.UpdateCaseDetail(caseDetail);
                     }
                     else
@@ -743,29 +867,24 @@ namespace Nop.Web.Controllers
             if (ModelState.IsValid)
             {
                 caseDetail.BailAmount = model.BailAmount;
-                caseDetail.CaseStepId = model.CaseStepId;
+                caseDetail.CaseStepId = (int)CaseStep.BailBondInfo;
                 await _caseService.UpdateCaseDetail(caseDetail);
 
                 await SaveCollateralTypeMappings(caseDetail, model);
+
+                var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetailId);
+                if (!caseDetail.IsMortgageCollateralType(caseCollateralTypes))
+                {
+                    // generate documents
+                    await GenerateCaseDetailDocumentsByTemplates(caseDetail);
+                }
 
                 //email validation message
                 //_genericAttributeService.SaveAttribute(defendantCustomer, NopCustomerDefaults.AccountActivationTokenAttribute, Guid.NewGuid().ToString());
                 //_workflowMessageService.SendCustomerEmailValidationMessage(defendantCustomer, _workContext.WorkingLanguage.Id);
                 //_genericAttributeService.SaveAttribute(defendantCustomer, NopCustomerDefaults.AccountActivationEmailDateAttribute, DateTime.UtcNow);
 
-                var caseFeeExists = await _caseService.GetCaseDetailFeeByCaseDetailId(caseDetail.Id);
-                if (caseFeeExists == null)
-                    return RedirectToRoute("CaseFeeInfo", new { caseDetailId = caseDetail.Id });
-                else
-                {
-                    var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
-                    if (caseDetail.IsMortgageCollateralType(caseCollateralTypes))
-                        return RedirectToRoute("CaseMortgageInfo", new { caseDetailId = caseDetail.Id });
-                    else if (caseDetail.IsCreditCardCollateralType(caseCollateralTypes))
-                        return RedirectToRoute("CaseCreditCardInfo", new { caseDetailId = caseDetail.Id });
-                    else
-                        return RedirectToRoute("CasePaymentProofInfo", new { caseDetailId = caseDetail.Id });
-                }
+                return await RedirectByCaseStepAsync(caseDetail);
             }
 
             //If we got this far, something failed, redisplay form
@@ -813,7 +932,7 @@ namespace Nop.Web.Controllers
             }
 
             await _caseModelFactory.PrepareCaseDetailCreditCardModel(model, caseDetail: caseDetail);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
+            model.CaseStepId = (int)CaseStep.Payment;
             model.AuthorizeTransactionId = authorizeTransactionId;
             model.CardDetailId = cardDetailId;
             if (authorizeTransactionId > 0 && authorizedAmount > 0)
@@ -966,7 +1085,7 @@ namespace Nop.Web.Controllers
                                         });
                                     }
                                 }
-                                caseDetail.CaseStepId = model.CaseStepId;
+                                caseDetail.CaseStepId = (int)CaseStep.Payment;
                                 await _caseService.UpdateCaseDetail(caseDetail);
 
                                 var cardNumber = form["CardNumber"];
@@ -1071,7 +1190,6 @@ namespace Nop.Web.Controllers
             }
 
             await _caseModelFactory.PrepareCaseDetailCreditCardModel(model, caseDetail: caseDetail);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
 
             return View(model);
         }
@@ -1096,7 +1214,7 @@ namespace Nop.Web.Controllers
 
             var model = new CaseDetailMortgageDetailModel();
             await _caseModelFactory.PrepareCaseDetailMortgageDetailModel(model, caseDetail: caseDetail);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
+            model.CaseStepId = (int)CaseStep.MortgageInfo;
 
             return View(model);
         }
@@ -1162,19 +1280,16 @@ namespace Nop.Web.Controllers
                 }
 
                 // set case step
-                caseDetail.CaseStepId = model.CaseStepId;
+                caseDetail.CaseStepId = (int)CaseStep.MortgageInfo;
                 await _caseService.UpdateCaseDetail(caseDetail);
 
-                var caseFeeExists = await _caseService.GetCaseDetailFeeByCaseDetailId(caseDetail.Id);
-                if (caseFeeExists == null)
-                    return RedirectToRoute("CaseFeeInfo", new { caseDetailId = caseDetail.Id });
-                else
-                    return RedirectToRoute("CaseDetailEdit", new { caseDetailId = caseDetail.Id });
+                // generate documents
+                await GenerateCaseDetailDocumentsByTemplates(caseDetail);
+
+                return await RedirectByCaseStepAsync(caseDetail);
             }
 
             await _caseModelFactory.PrepareCaseDetailMortgageDetailModel(model, caseDetail: caseDetail);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
-
             return View(model);
         }
 
@@ -1218,7 +1333,7 @@ namespace Nop.Web.Controllers
                 casePaymentProof = await _caseService.GetCaseDetailPaymentProofById(paymentProofId);
             }
             await _caseModelFactory.PrepareCaseDetailPaymentProofModel(model, caseDetail: caseDetail, casePaymentProof: casePaymentProof);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
+            model.CaseStepId = (int)CaseStep.Payment;
 
             return View(model);
         }
@@ -1377,7 +1492,7 @@ namespace Nop.Web.Controllers
                     }
 
                     // set case step
-                    caseDetail.CaseStepId = model.CaseStepId;
+                    caseDetail.CaseStepId = (int)CaseStep.Payment;
                     await _caseService.UpdateCaseDetail(caseDetail);
 
                     _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("CaseDetail.CaseDetails.CasePaymentProofUploaded"));
@@ -1395,8 +1510,6 @@ namespace Nop.Web.Controllers
             }
 
             await _caseModelFactory.PrepareCaseDetailPaymentProofModel(model, caseDetail: caseDetail, casePaymentProof: null);
-            model.CaseStepId = (int)CaseStep.CollateralInfo;
-
             return View(model);
         }
 
@@ -1442,7 +1555,7 @@ namespace Nop.Web.Controllers
                     return RedirectToRoute("CaseDetails");
             }
 
-            var redirectResult = await RedirectByCaseStepAsync(caseDetail);
+            var redirectResult = await RedirectByCaseStepAsync(caseDetail, true);
             if (!(redirectResult is EmptyResult))
                 return redirectResult;
 
@@ -1471,7 +1584,7 @@ namespace Nop.Web.Controllers
                 //address is not found
                 return RedirectToRoute("CaseDetails");
 
-            var redirectResult = await RedirectByCaseStepAsync(caseDetail);
+            var redirectResult = await RedirectByCaseStepAsync(caseDetail, true);
             if (!(redirectResult is EmptyResult))
                 return redirectResult;
 
@@ -1687,12 +1800,6 @@ namespace Nop.Web.Controllers
             if (caseDetail == null || caseDetail.Deleted || applicant.Id != caseDetail.CustomerId)
                 return RedirectToRoute("CaseDetails");
 
-            var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
-            if (caseDetail.IsCashBondOrPaymentPlanOnly(caseCollateralTypes))
-            {
-                return RedirectToRoute("CaseDetailEdit", new { caseDetailId = caseDetail.Id });
-            }
-
             var model = new CaseDetailFeeModel();
             await _caseModelFactory.PrepareCaseDetailFeeModel(model, caseDetail);
 
@@ -1731,11 +1838,13 @@ namespace Nop.Web.Controllers
                 ModelState.AddModelError("", await _localizationService.GetResourceAsync("Common.FileMissing"));
             }
 
+            var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
+            var isCashBondOrPaymentPlanOnly = caseDetail.IsCashBondOrPaymentPlanOnly(caseCollateralTypes);
+
             var allFees = await _caseService.GetAllCaseDetailFees(caseDetailId: caseDetail.Id);
             var requiredPercentage = await _caseService.CaseServiceFeePercentage(caseDetail);
             var totalRequiredServiceFee = CommonHelper.CalculateByPercentage(caseDetail.BailAmount, requiredPercentage);
             var totalPaidServiceFee = allFees.GetPaidServiceFeeAmount();
-            var remainingServiceFee = Math.Max(0, totalRequiredServiceFee - totalPaidServiceFee);
 
             var fillingFeeDue = 0;
             if (allFees.HasActiveFilingFee())
@@ -1746,9 +1855,10 @@ namespace Nop.Web.Controllers
             {
                 fillingFeeDue = _caseSettings.CaseFillingFee;
             }
-            var maxPayable = remainingServiceFee + fillingFeeDue;
 
-            if (model.FeeAmount > maxPayable)
+            var remainingServiceFee = Math.Max(0, totalRequiredServiceFee - totalPaidServiceFee);
+            var maxPayable = remainingServiceFee + fillingFeeDue;
+            if (model.FeeAmount > maxPayable && !isCashBondOrPaymentPlanOnly)
             {
                 ModelState.AddModelError("", string.Format(await _localizationService.GetResourceAsync("CaseDetail.Fields.FeeAmount.MaxPayable"), $"{maxPayable:C}"));
             }
@@ -1772,6 +1882,7 @@ namespace Nop.Web.Controllers
                     CaseFeeStatusId = (int)CaseFeeStatus.Pending
                 };
 
+                bool isPaymentProcessed = false;
                 if (model.CaseFeePayTypeId == (int)CaseFeePayType.UploadProof)
                 {
                     var fileBinary = await _downloadService.GetDownloadBitsAsync(httpPostedFile);
@@ -1788,25 +1899,6 @@ namespace Nop.Web.Controllers
                         DocumentUploadTypeId = (int)DocumentUploadType.ProofOfFee
                     };
                     var caseDetailDownload = await SaveCaseDetailDownload(caseDetail, caseDetailDocumentModel, fileBinary, contentType, fileName, fileExtension);
-
-                    //if (caseDetailFee.CaseDetailDownloadId > 0)
-                    //{
-                    //    var caseDetailDocument = await _caseService.GetCaseDetailDownloadById(caseDetailFee.CaseDetailDownloadId);
-                    //    if (caseDetailDocument != null)
-                    //    {
-                    //        var download = await _downloadService.GetDownloadByIdAsync(caseDetailDocument.DownloadId);
-                    //        if (download != null)
-                    //        {
-                    //            var deleteFilePath = _fileProvider.MapPath(string.Format(NopCasesDefaults.DefaultDocumentFilesPath, applicant.CustomerGuid));
-                    //            var deleteDileName = download.DownloadGuid + download.Extension;
-                    //            deleteFilePath = _fileProvider.Combine(deleteFilePath, deleteDileName);
-
-                    //            if (_fileProvider.FileExists(deleteFilePath))
-                    //                _fileProvider.DeleteFile(deleteFilePath);
-                    //        }
-                    //        await _caseService.DeleteCaseDetailDownload(caseDetailDocument);
-                    //    }
-                    //}
 
                     caseDetailFee.CaseFeePayTypeId = (int)CaseFeePayType.UploadProof;
                     caseDetailFee.CaseFeeStatusId = (int)CaseFeeStatus.UnderReview;
@@ -1827,7 +1919,7 @@ namespace Nop.Web.Controllers
 
                     _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("CaseDetail.CaseDetails.CaseFeeProofUploaded"));
 
-                    return RedirectToRoute("CaseDetailEdit", new { caseDetailId = caseDetail.Id });
+                    isPaymentProcessed = true;
                 }
                 else
                 {
@@ -1877,7 +1969,7 @@ namespace Nop.Web.Controllers
 
                                 _notificationService.SuccessNotification(await _localizationService.GetResourceAsync("CaseDetail.CaseDetails.CaseFeeProofUploaded"));
 
-                                return RedirectToRoute("CaseDetailEdit", new { caseDetailId = caseDetail.Id });
+                                isPaymentProcessed = true;
                             }
                             else
                             {
@@ -1887,13 +1979,41 @@ namespace Nop.Web.Controllers
                         }
                     }
                 }
+
+                if (isPaymentProcessed)
+                {
+                    if (isCashBondOrPaymentPlanOnly) // doing fee split for cash bond or payment plan only case
+                    {
+                        // Split submitted amount
+                        var feePortionPaid = Math.Min(model.FeeAmount, maxPayable);
+                        var bailPortionPaid = Math.Max(0, model.FeeAmount - feePortionPaid);
+                        if (bailPortionPaid > 0)
+                        {
+                            await _caseService.InsertCaseDetailPaymentProof(new CaseDetailPaymentProof
+                            {
+                                CaseDetailId = caseDetail.Id,
+                                CaseDetailFeeId = caseDetailFee.Id,
+                                PaymentAmount = bailPortionPaid,
+                                CasePaymentProofTypeId = (int)CasePaymentProofType.FeeSplit,
+                                CasePaymentProofStatusId = caseDetailFee.CaseFeeStatus == CaseFeeStatus.Paid ? (int)CasePaymentProofStatus.Approved : (int)CasePaymentProofStatus.UnderReview
+                            });
+                        }
+                    }
+
+                    if (caseDetail.CaseStepId < (int)CaseStep.Payment)
+                    {
+                        caseDetail.CaseStepId = (int)CaseStep.Payment;
+                        await _caseService.UpdateCaseDetail(caseDetail);
+                    }
+
+                    return RedirectToRoute("CaseDetailEdit", new { caseDetailId = caseDetail.Id });
+                }
             }
 
             await _caseModelFactory.PrepareCaseDetailFeeModel(model, caseDetail: caseDetail);
 
             return View(model);
         }
-
 
         #endregion
 
@@ -2143,6 +2263,63 @@ namespace Nop.Web.Controllers
 
         #region CaseDetail Documents
 
+        public virtual async Task<IActionResult> CaseDocumentSigning(int caseDetailId)
+        {
+            var applicant = await _workContext.GetCurrentCustomerAsync();
+            if (!await _customerService.IsRegisteredAsync(applicant))
+                return Challenge();
+
+            var caseDetail = await _caseService.GetCaseDetailById(caseDetailId);
+            if (caseDetail == null || caseDetail.Deleted || applicant.Id != caseDetail.CustomerId)
+                return RedirectToRoute("CaseDetails");
+
+            var model = new CaseDocumentSigningModel();
+            await _caseModelFactory.PrepareCaseDocumentSigningModel(model, caseDetail);
+            model.CaseStepId = (int)CaseStep.DocumentSigning;
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public virtual async Task<IActionResult> CaseDocumentSigning(int caseDetailId, CaseDocumentSigningModel model)
+        {
+            var applicant = await _workContext.GetCurrentCustomerAsync();
+            if (!await _customerService.IsRegisteredAsync(applicant))
+                return Challenge();
+
+            var caseDetail = await _caseService.GetCaseDetailById(caseDetailId);
+            if (caseDetail == null || caseDetail.Deleted || applicant.Id != caseDetail.CustomerId)
+                return RedirectToRoute("CaseDetails");
+
+            // Validate at least one customer-uploaded document
+            var customerDocs = await _caseService.GetAllCaseDetailDownloads(
+                caseDetailId: caseDetailId,
+                documentTypes: new[] { (int)DocumentUploadType.CustomerUploaded });
+
+            if (!customerDocs.Any())
+            {
+                ModelState.AddModelError("", await _localizationService
+                    .GetResourceAsync("CaseDetail.DocumentSigning.AtLeastOneDocumentRequired"));
+                await _caseModelFactory.PrepareCaseDocumentSigningModel(model, caseDetail);
+                return View(model);
+            }
+
+            // Validate all required documents are signed
+            var allSigned = await _caseModelFactory.AllRequiredDocumentsSignedAsync(caseDetailId);
+            if (!allSigned)
+            {
+                ModelState.AddModelError("", await _localizationService
+                    .GetResourceAsync("CaseDetail.DocumentSigning.PendingSignatures"));
+                await _caseModelFactory.PrepareCaseDocumentSigningModel(model, caseDetail);
+                return View(model);
+            }
+
+            caseDetail.CaseStepId = (int)CaseStep.DocumentSigning;
+            await _caseService.UpdateCaseDetail(caseDetail);
+
+            return await RedirectByCaseStepAsync(caseDetail);
+        }
+
         public virtual async Task<IActionResult> CaseDetailDocuments(int caseDetailId)
         {
             var applicant = await _workContext.GetCurrentCustomerAsync();
@@ -2324,77 +2501,7 @@ namespace Nop.Web.Controllers
             if (!await _customerService.IsRegisteredAsync(currentCustomer) || caseDetail.CustomerId != currentCustomer.Id)
                 return Challenge();
 
-            var caseCollateralTypes = await _caseService.GetCaseDetailCollateralTypesByCaseDetailId(caseDetail.Id);
-
-            //defendant information
-            var stateId = 0;
-            if (caseDetail.IsMortgageCollateralType(caseCollateralTypes)) // as per client he said we will use mortgage state
-            {
-                var mortgageDetail = await _caseService.GetMortgageDetailByCaseDetailId(caseDetail.Id);
-                if (mortgageDetail != null)
-                {
-                    stateId = mortgageDetail.StateId;
-                }
-            }
-
-            var documentTypeIds = caseDetail.GetDocumentTypesByCaseCollateralTypes(caseCollateralTypes);
-            var caseTemplates = await _caseTemplateService.GetAllCaseTemplatesForGenerate(stateId: stateId,
-                documentTypeIds: documentTypeIds,
-                isActive: true);
-
-            var documentUploadType = new List<int>() { (int)DocumentUploadType.SystemGenerated };
-            var existingDocuments = await _caseService.GetAllCaseDetailDownloads(caseDetailId: caseDetail.Id, documentTypes: documentUploadType.ToArray());
-
-            foreach (var template in caseTemplates)
-            {
-                var templateBody = await _caseTemplateService.MapDataWithVariablesOfCaseTemplate(template, caseDetail);
-                var pdfBytes = await _pdfService.HtmlToBytesForPDFUsingItextSharp(templateBody, (await _storeContext.GetCurrentStoreAsync()).Id);
-
-                try
-                {
-                    if (pdfBytes.Length > 0)
-                    {
-                        var caseDetailDownload = existingDocuments.Where(x => x.TemplateId == template.Id).FirstOrDefault();
-                        if (caseDetailDownload != null)
-                        {
-                            var download = await _downloadService.GetDownloadByIdAsync(caseDetailDownload.DownloadId);
-                            caseDetailDownload.Displayname = template.Name;
-                            await _downloadService.SaveCaseDetailDocument(currentCustomer, download.DownloadGuid, pdfBytes, "application/pdf", ".pdf");
-
-                            await _caseService.UpdateCaseDetailDownload(caseDetailDownload);
-                        }
-                        else
-                        {
-                            var model = new CaseDetailDocumentModel()
-                            {
-                                Displayname = template.Name,
-                                Accept = true,
-                                TemplateId = template.Id,
-                                DocumentUploadTypeId = (int)DocumentUploadType.SystemGenerated
-                            };
-
-                            caseDetailDownload = await SaveCaseDetailDownload(caseDetail, model, pdfBytes, "application/pdf", template.Name, ".pdf");
-
-                            if (caseDetailDownload != null && template.IsRequiresSignature && _docuSignSettings.Enabled && _docuSignSettings.AutoSendAfterGeneration)
-                            {
-                                // Send to DocuSign
-                                var docuSignEnvelope = await _docuSignService.SendDocumentForSigningAsync(caseDetailDownload,
-                                    currentCustomer,
-                                    _docuSignSettings.ReturnUrl);
-                                if (docuSignEnvelope != null)
-                                {
-                                    await _workflowMessageService.SendDocuSignSigningEmailToCustomerMessage(currentCustomer,
-                                        caseDetail, caseDetailDownload, docuSignEnvelope, (await _workContext.GetWorkingLanguageAsync()).Id);
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    await _logger.ErrorAsync($"Exception occurred during PDF generation for case detail id: {caseDetail.Id}, template id: {template.Id}", ex);
-                }
-            }
+            await GenerateCaseDetailDocumentsByTemplates(caseDetail);
 
             return await this.RedirectToRouteWithFragmentAsync(_urlService, "CaseDetailEdit", "#tab-documents", new { caseDetailId = id });
         }

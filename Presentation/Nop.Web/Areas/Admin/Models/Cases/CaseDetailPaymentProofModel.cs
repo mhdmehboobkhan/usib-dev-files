@@ -35,6 +35,9 @@ namespace Nop.Web.Areas.Admin.Models.Cases
         public int CasePaymentProofStatusId { get; set; }
         public string CasePaymentProofStatus { get; set; }
 
+        public int? CaseDetailFeeId { get; set; }
+        public bool IsManagedByFee => CaseDetailFeeId.HasValue && CaseDetailFeeId > 0;
+
         public IList<SelectListItem> AvailableCasePaymentProofStatuses { get; set; }
         public IList<SelectListItem> AvailableCasePaymentProofTypes { get; set; }
     }

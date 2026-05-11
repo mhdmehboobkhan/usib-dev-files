@@ -19,5 +19,10 @@
         /// Real estate
         /// </summary>
         RealEstate = 3,
+        
+        /// <summary>
+        /// Bail amount split from fee payment
+        /// </summary>
+        FeeSplit = 4,
     }
 }

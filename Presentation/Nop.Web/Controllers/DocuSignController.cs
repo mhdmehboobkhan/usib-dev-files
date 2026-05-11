@@ -47,14 +47,22 @@ namespace Nop.Web.Controllers
             if (caseDetailDownload == null)
                 return InvokeHttp404();
 
-            // only allow signing if still pending
             if (envelope.EnvelopeStatus == DocuSignEnvelopeStatus.Declined ||
                 envelope.EnvelopeStatus == DocuSignEnvelopeStatus.Voided)
             {
-                return RedirectToRoute(Core.Http.NopRouteNames.General.CUSTOMER_CASEDETAILEDIT, new { caseDetailId = caseDetailDownload.CaseDetailId });
+                return RedirectToRoute(Core.Http.NopRouteNames.General.CUSTOMER_CASEDETAILEDIT,
+                    new { caseDetailId = caseDetailDownload.CaseDetailId });
             }
 
-            var returnUrl = await _urlService.BuildUrlAsync(Core.Http.NopRouteNames.General.CUSTOMER_CASEDETAILEDIT, new { caseDetailId = caseDetailDownload.CaseDetailId });
+            // Return to wizard signing step if case is still on that step
+            var caseDetail = await _caseService.GetCaseDetailById(caseDetailDownload.CaseDetailId);
+            var returnRouteName = caseDetail?.CaseStepId == (int)CaseStep.DocumentSigning
+                ? Core.Http.NopRouteNames.General.CUSTOMER_CASEDOCUMENTSIGNING
+                : Core.Http.NopRouteNames.General.CUSTOMER_CASEDETAILEDIT;
+
+            var returnUrl = await _urlService.BuildUrlAsync(returnRouteName,
+                new { caseDetailId = caseDetailDownload.CaseDetailId });
+
             var signingUrl = await _docuSignService.GetRecipientViewUrlAsync(envelope.Id, returnUrl);
             return Redirect(signingUrl);
         }
